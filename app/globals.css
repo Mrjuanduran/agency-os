@@ -1,5 +1,20 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
 :root { color-scheme: dark; }
-body { background: #06080c; color: #e6edf5; }
+body { background: #06080c; color: #f8fafc; }
+
+/* Checkbox cuadrado, grande y accesible (reemplaza el control nativo, que en algunos móviles se ve circular) */
+.cb {
+  appearance: none; -webkit-appearance: none;
+  display: grid; place-content: center; flex-shrink: 0;
+  width: 24px; height: 24px; margin-top: 1px;
+  border: 2px solid #94a3b8; border-radius: 6px; background: #0f172a; cursor: pointer;
+}
+.cb:checked { background: #059669; border-color: #059669; }
+.cb:checked::after {
+  content: ''; width: 6px; height: 12px;
+  border: solid #fff; border-width: 0 3px 3px 0; transform: rotate(45deg) translate(-1px, -1px);
+}
+.cb:focus-visible { outline: 3px solid #6ee7b7; outline-offset: 2px; }
