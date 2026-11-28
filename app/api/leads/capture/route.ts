@@ -74,7 +74,7 @@ export async function POST(req: Request) {
   });
   if (error || !cap) {
     console.error('capture_lead error', error);
-    return bad('No pudimos registrar tu solicitud. Inténtalo de nuevo.', 500);
+    return bad('Error temporal del servidor. Inténtalo de nuevo en unos minutos.', 500);
   }
   const { lead_id, unsubscribe_token } = cap as { lead_id: string; unsubscribe_token: string };
 
