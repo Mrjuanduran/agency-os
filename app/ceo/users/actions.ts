@@ -28,8 +28,10 @@ export async function createUser(formData: FormData) {
   const id = data.user.id;
   await admin.from('profiles').upsert({ id, email, full_name, role }, { onConflict: 'id' });
   if (role === 'agent') {
+    const { data: st } = await admin.from('agency_settings').select('default_agent_comp_level').eq('id', 1).maybeSingle();
     await admin.from('agents').insert({
       profile_id: id,
+      comp_level: st?.default_agent_comp_level ?? 75,
       npn: s(formData.get('npn'), 20) || null,
       license_state: s(formData.get('license_state'), 2).toUpperCase() || null,
       license_expiration: s(formData.get('license_expiration'), 10) || null,
