@@ -49,7 +49,11 @@ export async function POST(req: Request) {
   let lead_type: 'client' | 'recruitment' = 'client';
   const slug = str(b.funnel_slug, 80);
   if (slug) {
-    const { data: f } = await sb.from('funnels').select('id,lead_type').eq('slug', slug).eq('active', true).maybeSingle();
+    const { data: f, error: fErr } = await sb.from('funnels').select('id,lead_type').eq('slug', slug).eq('active', true).maybeSingle();
+    if (fErr) {
+      console.error('funnel lookup error', fErr);
+      return bad(`Error de configuración del servidor (base de datos): ${fErr.message ?? 'desconocido'}`, 500);
+    }
     if (!f) return bad('Funnel no encontrado.', 404);
     funnel_id = (f as any).id;
     lead_type = (f as any).lead_type;
