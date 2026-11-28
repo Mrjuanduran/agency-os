@@ -2,7 +2,7 @@ services:
   - type: web
     name: agency-os
     runtime: node
-    plan: starter
+    plan: free
     buildCommand: npm ci && npm run build
     startCommand: npm run start
     healthCheckPath: /
@@ -17,4 +17,3 @@ services:
       - { key: NEXT_PUBLIC_APP_URL, sync: false }
       - { key: NEXT_PUBLIC_LLC_NAME, sync: false }
       - { key: NEXT_PUBLIC_BUSINESS_ADDRESS, sync: false }
-      - { key: CRON_SECRET, sync: false }
