@@ -1,0 +1,19 @@
+export const LEGAL = {
+  privacy: {
+    title: 'Política de Privacidad',
+    text: `[LLC_NAME] opera como una sub-estructura independiente de distribución de seguros bajo la estructura de una FMO; no somos la aseguradora. Recopilamos nombre, correo, teléfono, estado, edad y presupuesto aproximado, además de IP y navegador al enviar un formulario (como prueba auditable de consentimiento). Para candidatos a agentes independientes, recopilamos además información profesional y de licenciamiento necesaria para gestionar el proceso de contracting ante nuestra FMO y aseguradoras asociadas. No recopilamos SSN, datos bancarios/tarjetas ni información médica en este sitio; esa información se captura únicamente en la e-App oficial de la aseguradora o por los canales seguros designados. Los documentos sensibles de onboarding (como el W-9) se purgan de nuestro almacenamiento una vez transmitidos para el proceso de contracting. Usamos tus datos para responder tu solicitud, asignarte un agente licenciado, enviarte las comunicaciones que autorizaste y cumplir obligaciones legales. Compartimos datos solo con tu agente asignado, nuestra FMO o la aseguradora cuando solicitas información, cotización, póliza o contracting, y con proveedores tecnológicos que procesan datos bajo nuestras instrucciones. No vendemos tus datos. Conservamos los registros de consentimiento el tiempo que exija la ley. Para solicitudes de acceso, corrección o baja, escríbenos a [BUSINESS_ADDRESS]. Puedes darte de baja de los correos con el enlace Unsubscribe en cada mensaje o solicitar el cese de contacto respondiendo directamente a nuestro equipo.`,
+  },
+  terms: {
+    title: 'Términos de Uso',
+    text: `Este sitio ofrece información general y solicitud de contacto; no constituye una oferta vinculante de seguro ni asesoría legal, fiscal o de inversión. La cobertura y las comisiones/condiciones de agentes dependen de la aprobación de la aseguradora (underwriting / appointment) y de los términos del contrato o póliza correspondientes. Enviar un formulario no garantiza cobertura, aprobación ni precio. Al enviar un formulario confirmas que la información proporcionada es veraz y autorizas las comunicaciones que marcaste expresamente. No envíes SSN, números de tarjeta, datos bancarios ni información médica detallada por este sitio, correos o mensajes. Limitación de responsabilidad y ley aplicable: [LLC_NAME] opera como una sub-estructura independiente; la responsabilidad se limita en la máxima medida permitida por la ley aplicable (sujeto a revisión de tu asesor legal en el estado de operación).`,
+  },
+  disclosures: {
+    title: 'Divulgaciones',
+    text: `[LLC_NAME] opera como una sub-estructura independiente de seguros de vida y no es la aseguradora ni una de sus afiliadas. Las licencias varían por estado; solo se ofrecen productos donde el agente cuenta con licencia y nombramiento (appointment) vigentes. El IUL es un contrato de seguro de vida con acumulación indexada y beneficios en vida, sujeto a aprobación médica y financiera (underwriting) y a los términos de la póliza. No es una inversión, un depósito bancario ni una cuenta libre de riesgo, y no se garantizan rendimientos. Los beneficios en vida adelantan parte del beneficio por fallecimiento si se cumplen las condiciones del contrato; pueden reducir el beneficio para los beneficiarios y tener costos o implicaciones fiscales. Los valores en efectivo dependen de primas, costos y límites del contrato (por ejemplo, topes y participación del índice). Solicita siempre la ilustración oficial de la aseguradora. Las ilustraciones son proyecciones no garantizadas. Consulta a un asesor fiscal o legal independiente para tu situación particular.`,
+  },
+} as const;
+
+export type LegalKind = keyof typeof LEGAL;
+
+export const fillLegal = (t: string, s: { llc_name: string; business_address: string }) =>
+  t.replaceAll('[LLC_NAME]', s.llc_name).replaceAll('[BUSINESS_ADDRESS]', s.business_address);

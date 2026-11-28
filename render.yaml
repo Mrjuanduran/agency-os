@@ -1,0 +1,30 @@
+services:
+  - type: web
+    name: agency-os
+    runtime: node
+    plan: starter
+    buildCommand: npm ci && npm run build
+    startCommand: npm run start
+    healthCheckPath: /
+    envVars:
+      - { key: NODE_VERSION, value: "20" }
+      - { key: NEXT_PUBLIC_SUPABASE_URL, sync: false }
+      - { key: NEXT_PUBLIC_SUPABASE_ANON_KEY, sync: false }
+      - { key: SUPABASE_SERVICE_ROLE_KEY, sync: false }
+      - { key: RESEND_API_KEY, sync: false }
+      - { key: RESEND_FROM_EMAIL, sync: false }
+      - { key: ANTHROPIC_API_KEY, sync: false }
+      - { key: NEXT_PUBLIC_APP_URL, sync: false }
+      - { key: NEXT_PUBLIC_LLC_NAME, sync: false }
+      - { key: NEXT_PUBLIC_BUSINESS_ADDRESS, sync: false }
+      - { key: CRON_SECRET, sync: false }
+  # Reinicia el contador diario de leads por agente (05:00 UTC)
+  - type: cron
+    name: agency-os-reset-daily
+    runtime: node
+    schedule: "0 5 * * *"
+    buildCommand: echo "no build"
+    startCommand: curl -fsS -X POST -H "Authorization: Bearer $CRON_SECRET" "$NEXT_PUBLIC_APP_URL/api/cron/reset-daily"
+    envVars:
+      - { key: CRON_SECRET, sync: false }
+      - { key: NEXT_PUBLIC_APP_URL, sync: false }

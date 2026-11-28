@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Agency Command Center</title>
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.3.1/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.3.1/umd/react-dom.production.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/htm@3.1.1/dist/htm.umd.js"></script>
+<style>
+:root{color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--bg:#06080c;--card:#0c1118;--line:#1a2330;--tx:#e6edf5;--mut:#7d8ba0;--acc:#34d399}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{background:var(--bg);color:var(--tx);font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;margin:0;background-image:radial-gradient(900px 400px at 85% -10%,rgba(52,211,153,.10),transparent),radial-gradient(700px 400px at -10% 10%,rgba(99,102,241,.10),transparent);background-attachment:fixed}
+.card{background:linear-gradient(180deg,#0e141c,var(--card));border:1px solid var(--line);border-radius:14px;transition:border-color .2s,transform .2s}
+.card:hover{border-color:#2a3a50}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-variant-numeric:tabular-nums}
+.mut{color:var(--mut)}
+.pulse{animation:p 1.6s infinite}@keyframes p{0%{box-shadow:0 0 0 0 rgba(52,211,153,.7)}100%{box-shadow:0 0 0 9px rgba(52,211,153,0)}}
+.fade{animation:f .5s both}@keyframes f{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.bar{transition:width .9s cubic-bezier(.2,.8,.2,1)}
+input,select{background:#0a0f15;border:1px solid var(--line);border-radius:8px;padding:8px 10px;color:var(--tx);width:100%;font-size:14px}
+input[type=range]{padding:0;accent-color:#34d399}
+.btn{background:var(--acc);color:#04130c;font-weight:600;border-radius:9px;padding:8px 14px;font-size:13px;display:inline-flex;gap:6px;align-items:center}
+.ghost{border:1px solid var(--line);border-radius:9px;padding:6px 12px;font-size:12px;color:var(--mut)}
+.ghost.on{background:#14202b;color:var(--tx);border-color:#2f4560}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse}
+th,td{text-align:left;vertical-align:middle}
+th{font-weight:500;font-size:11px;letter-spacing:.05em;text-transform:uppercase;white-space:nowrap;padding:10px 14px 10px 0;color:var(--mut)}
+td{padding:11px 14px 11px 0}
+th:last-child,td:last-child{padding-right:0}
+tbody tr{transition:background .15s}tbody tr:hover{background:#ffffff05}
+.btn,.ghost{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:36px;line-height:1;white-space:nowrap;cursor:pointer;text-decoration:none}
+.btn{padding:0 16px}.ghost{padding:0 12px}
+.seg{display:inline-flex;gap:2px;padding:3px;border:1px solid var(--line);border-radius:11px;background:#0a0f15}
+.seg .ghost{border:0;border-radius:8px;min-height:30px}.seg .ghost.on{background:#1b2a3a;color:var(--tx)}
+td .ghost,td .btn{min-height:30px}td select{min-height:32px}
+nav.scroll{gap:4px;border-bottom:1px solid var(--line)}
+nav .ghost{border:0;border-bottom:2px solid transparent;border-radius:0;margin-bottom:-1px;min-height:40px;padding:0 14px}
+nav .ghost.on{background:transparent;border-bottom-color:var(--acc);color:var(--tx)}
+input[type=checkbox]{width:16px!important;height:16px;min-height:0;padding:0;accent-color:#34d399;flex-shrink:0}
+input:not([type=checkbox]):not([type=range]):not([type=file]),select{min-height:36px}
+header>div:last-child{justify-content:flex-end}
+table[style*="table-layout"] td:not([colspan]){white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+table[style*="table-layout"] th{overflow:hidden;text-overflow:ellipsis}
+body{overflow-x:clip;max-width:100vw}
+body input,body select,body textarea{padding:8px 12px}
+body select{padding-right:34px;text-overflow:ellipsis}
+body input[type=range]{padding:0}
+.seg{max-width:100%;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.seg::-webkit-scrollbar,nav.scroll::-webkit-scrollbar{display:none}
+.seg .ghost,nav .ghost{flex:0 0 auto}
+nav.scroll{scrollbar-width:none}
+.scroll{-webkit-overflow-scrolling:touch}
+header>div:last-child{min-width:0;max-width:100%}
+@media(max-width:767px){
+header>div:last-child{width:100%}
+header>div:last-child>.seg{width:100%}
+header>div:last-child>.seg .ghost{flex:1 0 auto}
+input:not([type=checkbox]):not([type=range]),select{font-size:16px}
+.filters>:first-child{flex:1 1 100%}
+.filters select{flex:1 1 130px;min-width:0;width:auto!important}
+.filters .seg{flex:1 1 100%}.filters .seg .ghost{flex:1}
+}
+@media(pointer:coarse){.btn,.ghost{min-height:40px}.seg .ghost{min-height:34px}td .ghost,td .btn{min-height:34px}}
+</style></head>
+<body><div id="root"></div>
+<script>
+const {useState,useEffect}=React;const html=htm.bind(React.createElement);
+const fmt=n=>'$'+Math.round(n).toLocaleString('en-US');
+const Ic={plus:"M12 5v14M5 12h14",check:"M20 6 9 17l-5-5",zap:"M13 2 3 14h9l-1 8 10-12h-9z",shield:"M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z",users:"M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M23 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8",sl:"M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6",x:"M18 6 6 18M6 6l12 12",code:"m16 18 6-6-6-6M8 6l-6 6 6 6",dollar:"M12 1v22M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6",clock:"M12 6v6l4 2M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20",net:"M18 20V10M12 20V4M6 20v-6",lock:"M7 11V7a5 5 0 0 1 10 0v4M5 11h14v10H5z",ext:"M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6M15 3h6v6M10 14 21 3",up:"M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12",warn:"M12 9v4M12 17h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"};
+const I=({n,s=16,c=''})=>html`<svg width=${s} height=${s} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className=${c}><path d=${Ic[n]}/></svg>`;
+function useCount(v){const[x,setX]=useState(v);useEffect(()=>{let s=x,t0=performance.now(),id;const f=t=>{const k=Math.min(1,(t-t0)/700);setX(s+(v-s)*(1-Math.pow(1-k,3)));if(k<1)id=requestAnimationFrame(f)};id=requestAnimationFrame(f);return()=>cancelAnimationFrame(id)},[v]);return x}
+const N=({v,f=fmt})=>html`<span>${f(useCount(v))}</span>`;
+
+/* ===== DATA (listo para API/Webhooks: ver panel "API") ===== */
+const AGENTS0=[
+{id:'a1',name:'Marcus Rivera',lic:'Active',lsw:'Contracted',lvl:75,per:96},
+{id:'a2',name:'Daniela Ortiz',lic:'Active',lsw:'Contracted',lvl:80,per:93},
+{id:'a3',name:'Tyler Brooks',lic:'Active',lsw:'Pending',lvl:70,per:88},
+{id:'a4',name:'Camila Reyes',lic:'Pending',lsw:'Onboarding',lvl:65,per:100},
+{id:'a5',name:'Jordan Hayes',lic:'Active',lsw:'Contracted',lvl:85,per:79},
+{id:'a6',name:'Carlos Méndez',lic:'Active',lsw:'Contracted',lvl:75,per:94}];
+const P=(ag,cl,pr,ap,st,d,i)=>({id:'p'+i,ag,cl,pr,ap,st,d});
+const POL0=[P('me','Robert Alvarez','IUL Accumulation',12000,'Issued',0,1),P('me','Linda Chen','IUL + Living Benefits',8400,'Issued',3,2),P('me','Charles Medina','Term + Living Benefits',3600,'UW',2,3),P('me','Sarah Whitman','IUL Max Funded',24000,'UW',1,4),
+P('a1','James Parker','IUL Accumulation',9600,'Issued',1,5),P('a1','Elena Torres','IUL + Living Benefits',7200,'Issued',9,6),P('a1','Mike Dawson','Final Expense',2400,'UW',0,7),
+P('a2','Priya Nair','IUL Max Funded',18000,'Issued',5,8),P('a2','Tom Reilly','IUL + Living Benefits',6000,'Issued',12,9),P('a2','Ana Gómez','IUL Accumulation',10800,'UW',2,10),
+P('a3','Kevin Ross','IUL + Living Benefits',4800,'Issued',4,11),P('a3','Diane Foster','Term + Living Benefits',2400,'UW',6,12),
+P('a4','Luis Herrera','IUL Accumulation',6000,'Issued',8,13),P('a5','Brenda Cole','IUL Max Funded',14400,'Issued',2,14),P('a5','Greg Lamb','IUL + Living Benefits',7200,'UW',0,15),P('a6','Peter Hall','IUL + Living Benefits',9600,'Issued',3,16),P('a6','Nora Diaz','IUL Accumulation',7200,'UW',1,17)];
+const FUN0={Clientes:{leads:420,cit:168,show:118,close:41,spend:6300},Reclutamiento:{leads:96,cit:44,show:31,close:9,spend:2400}};
+const SCALE={Hoy:.05,Semana:.25,Mes:1},MAXD={Hoy:0,Semana:6,Mes:29};
+const PRODUCTS=['IUL Accumulation','IUL Max Funded','IUL + Living Benefits','Term + Living Benefits','Final Expense'];
+const FEED=['GHL · Nuevo lead IUL (Facebook Ads) — Miami, FL','n8n · Cita agendada: Reclutamiento 4:30 PM','GHL · Lead calificado: Living Benefits — Dallas, TX','n8n · Seguimiento automático enviado (SMS + WhatsApp)','GHL · Nuevo lead Reclutamiento (IG) — Houston, TX'];
+const TS=`interface Agent { id:string; name:string; license:'Active'|'Pending'|'Expired';
+  lswStatus:'Contracted'|'Pending'|'Onboarding'; commissionLevel:number; // %
+  persistence13m:number }
+interface Policy { id:string; agentId:string|'me'; client:string; product:string;
+  annualPremium:number; status:'Issued'|'UW'|'Chargeback'; carrier:'NLG'|'LSW'; date:string }
+interface FunnelStage { pipeline:'clients'|'recruiting'; leads:number; appointments:number;
+  shows:number; closes:number; adSpend:number }`;
+const SAMPLE=`// n8n / GoHighLevel -> HTTP Request node (en el navegador: window.AgencyAPI.ingest)
+POST /api/webhooks/agency
+{ "type":"policy.created",
+  "data":{"agentId":"a2","client":"Jane Doe","product":"IUL Max Funded",
+          "annualPremium":12000,"status":"UW"} }
+// otros: "agent.created" | "lead.created" {pipeline:"Clientes"|"Reclutamiento"}`;
+
+function Modal({t,onClose,children}){return html`<div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-3" style=${{background:'rgba(0,0,0,.65)',backdropFilter:'blur(4px)'}} onClick=${onClose}><div className="card fade w-full max-w-lg p-5 max-h-[90vh] overflow-auto" onClick=${e=>e.stopPropagation()}><div className="flex justify-between items-center mb-4"><div className="font-semibold">${t}</div><button onClick=${onClose} className="mut"><${I} n="x"/></button></div>${children}</div></div>`}
+const L=({t,children})=>html`<label className="block mb-3"><span className="text-xs mut block mb-1">${t}</span>${children}</label>`;
+
+const STG=['Nuevo','Calificado por IA','Cita Agendada','No Show','Aplicación Enviada','Póliza Emitida'],SCL=['#64748b','#60a5fa','#a78bfa','#f87171','#fbbf24','#34d399'];
+const S=(a,f)=>a.reduce((s,x)=>s+f(x),0),nowT=()=>new Date().toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}),M=(f,t,x)=>({f,t,x});
+const stl=(l,s)=>l.type==='Reclutamiento'&&s==='Póliza Emitida'?'Agente Contratado':s;
+const dflt=n=>[M('ai','10:58 PM',`Hola ${n.split(' ')[0]}, soy el asistente virtual de la agencia. Recibí tu solicitud y te escribo por SMS (STOP para cancelar). ¿Qué horario te sirve para una llamada corta?`)];
+const mk=(id,type,name,st,age,bud,stage,ag,d,o={})=>({id,type,name,st,age,bud,lic:!!o.lic,stage,ag,d,ap:o.ap||bud*12,t:o.t,msgs:o.msgs||dflt(name)});
+const LD0=[
+mk('l1','Cliente','Sarah Whitman','TX',41,2000,'Aplicación Enviada','me',1,{ap:24000,msgs:[M('ai','11:42 PM','Hola Sarah, soy el asistente virtual de la agencia. Vi tu interés en IUL con Living Benefits. ¿Prefieres llamada o texto?'),M('lead','11:44 PM','Texto. ¿Qué cubre exactamente?'),M('ai','11:45 PM','Puede acumular valor en efectivo y adelantar parte del beneficio ante una enfermedad grave que califique. Un agente licenciado te dará los detalles. ¿Mañana 10 AM?'),M('note','9:05 AM','Falta paramédico. Enviar e-app firmada.')]}),
+mk('l2','Cliente','Daniel Park','FL',35,650,'Cita Agendada','a6',0,{t:'2:00 PM'}),mk('l3','Cliente','Maria Lopez','CA',48,400,'Calificado por IA','a6',0),mk('l4','Cliente','Jason Wells','GA',29,300,'Nuevo','a2',0),mk('l5','Cliente','Tina Brown','NC',52,900,'No Show','a6',1,{t:'ayer'}),mk('l6','Cliente','Oscar Ruiz','AZ',38,500,'Póliza Emitida','a6',0,{ap:6000}),mk('l7','Cliente','Helen Ward','IL',44,750,'Cita Agendada','a1',0,{t:'11:30 AM'}),
+mk('l8','Reclutamiento','Andre Collins','TX',33,0,'Calificado por IA','me',0,{lic:true}),mk('l9','Reclutamiento','Nina Patel','FL',27,0,'Nuevo','me',0),mk('l10','Reclutamiento','Victor Salas','NV',45,0,'Cita Agendada','me',1,{lic:true,t:'4:30 PM'}),mk('l11','Cliente','Rachel Kim','WA',37,1100,'Calificado por IA','a3',0),mk('l12','Cliente','Paul Green','OH',56,350,'Cita Agendada','a6',0,{t:'5:15 PM'})];
+const FUN_SEED=[{id:'f1',name:'IUL + Living Benefits · Facebook',type:'Cliente',head:'¿Y si tu seguro de vida también te protegiera en vida?',cta:'Quiero mi cotización gratis'},{id:'f2',name:'Reclutamiento · Instagram',type:'Reclutamiento',head:'Construye tu propia agencia de seguros de vida',cta:'Aplicar ahora'}];
+const SCR=[['Apertura (SMS → llamada)','Hola {nombre}, soy {agente} de la agencia. Vi que pediste información sobre protección de vida con beneficios en vida. ¿Tienes 5 minutos para ver qué opciones aplican a tu caso?'],['Calificación IUL','1) ¿Buscas proteger a tu familia, acumular valor en efectivo o ambos? 2) ¿Qué monto mensual te resulta cómodo? 3) ¿Tienes cobertura actual? 4) Salud general (para la tabla de riesgo). Recuerda: el IUL no es una inversión directa en el mercado; no prometas rendimientos.'],['Living Benefits','Muchas pólizas permiten adelantar parte del beneficio por fallecimiento si sufres una enfermedad crónica, crítica o terminal que califique. Así tu seguro puede servirte en vida, sujeto a condiciones y límites del contrato.'],['Objeción: "Es caro"','Te entiendo. Veamos un monto que sí encaje: ajustamos cobertura o prima para que quede cómodo y no pierdas la protección. ¿Qué cifra mensual te dejaría tranquilo?'],['Cierre de cita','Perfecto. Tengo mañana a las 10:00 AM o 4:30 PM. ¿Cuál te acomoda? Te confirmo por SMS.']];
+const SQL=`create type app_role as enum ('ceo','agent');
+create table profiles (id uuid primary key references auth.users, role app_role not null, full_name text);
+create table agents (id uuid primary key default gen_random_uuid(), profile_id uuid references profiles,
+  license_status text, lsw_status text, commission_level numeric(5,2), persistence_13m numeric(5,2),
+  receives_leads boolean default true);
+create table funnels (id uuid primary key default gen_random_uuid(), name text, lead_type text,
+  headline text, cta text, slug text unique);
+create table leads (id uuid primary key default gen_random_uuid(), funnel_id uuid references funnels,
+  type text, full_name text, phone text, state char(2), age int, monthly_budget numeric,
+  is_licensed boolean, stage text, assigned_agent uuid references agents, annual_premium numeric,
+  tcpa_sms_consent boolean not null, tcpa_consent_at timestamptz, tcpa_consent_ip inet,
+  created_at timestamptz default now());
+create table messages (id bigserial primary key, lead_id uuid references leads on delete cascade,
+  sender text check (sender in ('ai','lead','agent','note')), body text, twilio_sid text,
+  created_at timestamptz default now());
+create table policies (id uuid primary key default gen_random_uuid(), lead_id uuid references leads,
+  agent_id uuid references agents, carrier text, product text, annual_premium numeric, status text);
+create table rr_state (id int primary key default 1, pointer int default 0);
+
+alter table leads enable row level security;
+create policy lead_scope on leads for select using (
+  assigned_agent in (select id from agents where profile_id = auth.uid())
+  or (select role from profiles where id = auth.uid()) = 'ceo');`;
+const MAP=`UI (este estado en memoria)      →  Backend real
+lds / setStage / upd         →  tabla leads + Supabase Realtime
+addMsg / capture             →  tabla messages + Edge Function
+round-robin (elig, ptr)      →  RPC assign_next_agent() sobre rr_state
+1er SMS / envío del agente   →  Twilio Messages API (server-side)
+respuesta entrante           →  POST /api/twilio/inbound → messages
+IA nocturna / calificación   →  POST /api/ai/reply (API key solo en servidor)
+pol derivadas de leads       →  trigger: lead.stage = Póliza Emitida → policies
+rol CEO / Agente             →  Supabase Auth + RLS (profiles.role)`;
+const Tp=({t})=>html`<span className="text-[10px] px-2 py-0.5 rounded-full mono" style=${{background:t==='Cliente'?'#34d39922':'#c084fc22',color:t==='Cliente'?'#34d399':'#c084fc'}}>${t==='Cliente'?'IUL / LB':'RECLUTAMIENTO'}</span>`;
+
+function CRM({lds,ag,role,meId,setStage,onOpen}){
+const[v,setV]=useState('k'),[ft,setFt]=useState('Todos'),[fa,setFa]=useState('Todos'),[fs,setFs]=useState('Todos');
+const nm=id=>id==='me'?'CEO':(ag.find(a=>a.id===id)||{}).name||'—';
+const vis=lds.filter(l=>(role==='ceo'||l.ag===meId)&&(ft==='Todos'||l.type===ft)&&(fa==='Todos'||l.ag===fa)&&(fs==='Todos'||l.stage===fs));
+const card=l=>html`<div key=${l.id} draggable="true" onDragStart=${e=>e.dataTransfer.setData('id',l.id)} onClick=${()=>onOpen(l.id)} className="rounded-xl p-3 cursor-pointer mb-2 fade" style=${{background:'#0a0f15',border:'1px solid #1a2330'}}><div className="flex justify-between items-center gap-2"><b className="text-sm">${l.name}</b><${Tp} t=${l.type}/></div><div className="text-[11px] mut mt-1">${l.st} · ${l.age}a${l.type==='Cliente'?' · $'+l.bud+'/mes':l.lic?' · licenciado':' · sin licencia'}</div><div className="text-[11px] mt-1 mono mut">${nm(l.ag)}${l.t?' · '+l.t:''}</div></div>`;
+const sel={width:'auto'};
+return html`<div className="space-y-3 fade"><div className="filters flex flex-wrap gap-2 items-center"><div className="font-semibold mr-auto">${role==='ceo'?'CRM & Pipeline global':'Mi pipeline'} <span className="mut text-sm mono">${vis.length}</span></div>
+<select style=${sel} value=${ft} onChange=${e=>setFt(e.target.value)}><option>Todos</option><option value="Cliente">Cliente IUL/LB</option><option value="Reclutamiento">Reclutamiento</option></select>
+<select style=${sel} value=${fs} onChange=${e=>setFs(e.target.value)}><option>Todos</option>${STG.map(s=>html`<option key=${s}>${s}</option>`)}</select>
+${role==='ceo'&&html`<select style=${sel} value=${fa} onChange=${e=>setFa(e.target.value)}><option>Todos</option><option value="me">CEO</option>${ag.map(a=>html`<option key=${a.id} value=${a.id}>${a.name}</option>`)}</select>`}
+<div className="seg">${[['k','Kanban'],['l','Lista']].map(([k,t])=>html`<button key=${k} className=${'ghost '+(v===k?'on':'')} onClick=${()=>setV(k)}>${t}</button>`)}</div></div>
+${v==='k'?html`<div className="scroll"><div className="flex gap-3" style=${{minWidth:1116}}>${STG.map((s,i)=>{const c=vis.filter(l=>l.stage===s);return html`<div key=${s} onDragOver=${e=>e.preventDefault()} onDrop=${e=>setStage(e.dataTransfer.getData('id'),s)} className="flex-1 rounded-xl p-2" style=${{background:'#080c11',border:'1px solid #151d29',minWidth:176,minHeight:200}}><div className="flex justify-between text-xs mb-2 px-1"><span style=${{color:SCL[i]}}>● ${s}</span><span className="mono mut">${c.length}</span></div>${c.map(card)}</div>`})}</div></div><div className="text-[11px] mut">Arrastra tarjetas entre columnas o ábrelas para cambiar la etapa.</div>`
+:html`<div className="card p-3 scroll"><table className="w-full text-sm" style=${{minWidth:980,tableLayout:'fixed'}}><colgroup>${[230,130,210,180,140,90].map((w,i)=>html`<col key=${i} style=${{width:w}}/>`)}</colgroup><thead><tr className="mut text-xs text-left">${['Lead','Tipo','Etapa','Agente','Presupuesto / AP','Creado'].map(h=>html`<th key=${h} className="py-2 font-normal">${h}</th>`)}</tr></thead><tbody>${vis.map(l=>html`<tr key=${l.id} style=${{borderTop:'1px solid #1a2330'}}><td className="py-2 font-medium cursor-pointer" onClick=${()=>onOpen(l.id)}>${l.name}<span className="mut text-xs"> · ${l.st}</span></td><td><${Tp} t=${l.type}/></td><td><select style=${{width:'auto',color:SCL[STG.indexOf(l.stage)]}} value=${l.stage} onChange=${e=>setStage(l.id,e.target.value)}>${STG.map(s=>html`<option key=${s} value=${s}>${stl(l,s)}</option>`)}</select></td><td className="text-xs">${nm(l.ag)}</td><td className="mono">${l.type==='Cliente'?fmt(l.ap)+' AP':'—'}</td><td className="mono mut text-xs">${l.d===0?'hoy':'hace '+l.d+'d'}</td></tr>`)}</tbody></table></div>`}</div>`}
+
+function Drawer({l,ag,role,cfg,onClose,setStage,upd,addMsg}){
+const[tx,setTx]=useState('');if(!l)return null;
+const col={ai:['#818cf8','🤖 IA nocturna'],lead:['#94a3b8',l.name.split(' ')[0]],agent:['#34d399','Agente · SMS'],note:['#fbbf24','Nota interna']},cl=l.type==='Cliente';
+const bad=PHI.test(tx),send=k=>{if(tx.trim()&&!bad&&!(l.unsub&&k==='agent')){addMsg(l.id,M(k,nowT(),tx.trim()));setTx('')}};
+const cell=(t,v)=>html`<div className="rounded-lg p-2" style=${{background:'#0a0f15',border:'1px solid #1a2330'}}><div className="text-[10px] mut">${t}</div><div className="text-sm mono">${v}</div></div>`;
+return html`<div className="fixed inset-0 z-50 flex justify-end" style=${{background:'rgba(0,0,0,.6)',backdropFilter:'blur(3px)'}} onClick=${onClose}><div className="card fade h-full w-full max-w-md p-5 overflow-auto" style=${{borderRadius:0}} onClick=${e=>e.stopPropagation()}>
+<div className="flex justify-between items-start mb-3"><div><div className="text-lg font-semibold">${l.name}</div><${Tp} t=${l.type}/></div><button onClick=${onClose} className="mut"><${I} n="x"/></button></div>
+<div className="grid grid-cols-2 gap-2 mb-3">${cell('Edad',l.age)}${cell('Estado',l.st)}${cl?cell('Presupuesto',`$${l.bud}/mes`):cell('Licencia',l.lic?'Sí, licenciado':'No')}${role==='ceo'?html`<div className="rounded-lg p-2" style=${{background:'#0a0f15',border:'1px solid #1a2330'}}><div className="text-[10px] mut">Asignado a</div><select style=${{padding:0,border:0,background:'transparent',fontSize:14,minHeight:0}} value=${l.ag} onChange=${e=>upd(l.id,{ag:e.target.value})}><option value="me">CEO</option>${ag.map(a=>html`<option key=${a.id} value=${a.id}>${a.name}</option>`)}</select></div>`:cell('Asignado','Tú')}</div>
+${l.unsub&&html`<div className="text-xs mb-2 p-2 rounded-lg" style=${{background:'#f8717118',color:'#fca5a5'}}>⛔ Unsubscribed: envíos automáticos bloqueados.</div>`}<div className="text-xs mut mb-1">ETAPA</div><div className="flex flex-wrap gap-1 mb-3">${STG.map((s,i)=>html`<button key=${s} className="ghost" onClick=${()=>setStage(l.id,s)} style=${{borderColor:l.stage===s?SCL[i]:'',color:l.stage===s?SCL[i]:'',background:l.stage===s?SCL[i]+'18':''}}>${stl(l,s)}</button>`)}</div>
+${cl&&html`<${L} t="Prima anualizada (AP): al pasar a Póliza Emitida alimenta KPIs, embudo y overrides"><input type="number" value=${l.ap} onChange=${e=>upd(l.id,{ap:+e.target.value})}/><//>`}
+<div className="text-xs mut mb-1">CONVERSACIÓN</div><div className="space-y-2 mb-3">${l.msgs.map((m,i)=>html`<div key=${i} className="rounded-xl p-3 text-sm" style=${{background:col[m.f][0]+'14',border:'1px '+(m.f==='note'?'dashed ':'solid ')+col[m.f][0]+'55'}}><div className="text-[10px] mono mb-1" style=${{color:col[m.f][0]}}>${col[m.f][1]} · ${m.t}</div>${m.x}${m.f==='ai'&&html`<div className="text-[10px] mut mt-2 pt-2" style=${{borderTop:'1px solid #1a2330'}}>${cfg.llc} · ${cfg.addr}<br/>Agencia independiente; no somos la aseguradora. Sujeto a underwriting y a los términos de la póliza. <button className="underline" onClick=${()=>upd(l.id,{unsub:true})}>Unsubscribe</button></div>`}</div>`)}</div>
+<input value=${tx} onChange=${e=>setTx(e.target.value)} placeholder="Escribe un mensaje o nota…"/>${bad&&html`<div className="text-xs mt-2 p-2 rounded-lg" style=${{background:'#f8717118',color:'#fca5a5'}}>🚫 Parece un SSN o una tarjeta. No lo guardes aquí: la información médica y financiera sensible se captura solo en la e-App oficial de la aseguradora.</div>`}<div className="flex gap-2 mt-2"><button className="btn" onClick=${()=>send('agent')}>Enviar SMS</button><button className="ghost" onClick=${()=>send('note')}>Guardar nota</button></div><div className="text-[10px] mut mt-2">Envío simulado (Twilio en la versión con backend).</div></div></div>`}
+
+function RR({ag,rr,setRr,elig,lds}){
+const nxt=elig.length?elig[rr.ptr%elig.length].id:null;
+return html`<div className="card p-4 sm:p-5 fade"><div className="font-semibold mb-1">Motor de distribución · Round-Robin</div><div className="text-xs mut mb-4">Los leads de cliente rotan entre los agentes activos con licencia vigente. Los de reclutamiento van directo al CEO.</div><div className="scroll"><table className="w-full text-sm" style=${{minWidth:840,tableLayout:'fixed'}}><colgroup>${[240,200,110,140,150].map((w,i)=>html`<col key=${i} style=${{width:w}}/>`)}</colgroup><thead><tr className="mut text-xs text-left">${['Agente','Elegibilidad','Leads hoy','Total asignados','Recibe leads'].map(h=>html`<th key=${h} className="py-2 font-normal">${h}</th>`)}</tr></thead><tbody>${ag.map(a=>{const ok=a.lic==='Active',on=ok&&!rr.off[a.id];return html`<tr key=${a.id} style=${{borderTop:'1px solid #1a2330'}}><td className="py-3 font-medium">${a.name}${nxt===a.id&&html`<span className="text-[10px] ml-2 px-2 py-0.5 rounded-full" style=${{background:'#34d39922',color:'#34d399'}}>SIGUIENTE</span>`}</td><td className="text-xs" style=${{color:ok?'#34d399':'#fbbf24'}}>${ok?'Licencia activa':'Sin licencia: no elegible'}</td><td className="mono">${lds.filter(l=>l.ag===a.id&&l.d===0).length}</td><td className="mono">${lds.filter(l=>l.ag===a.id).length}</td><td><button disabled=${!ok} onClick=${()=>setRr({...rr,off:{...rr.off,[a.id]:on}})} className="ghost" style=${{color:on?'#34d399':'#7d8ba0',opacity:ok?1:.4}}>${on?'● Recibiendo':'○ Pausado'}</button></td></tr>`})}</tbody></table></div></div>`}
+
+function Capture({fun,setFun,onSubmit,log}){
+const[sel,setSel]=useState('f1'),[f,setF]=useState({name:'',phone:'',email:'',state:'TX',age:'',bud:'',lic:false,c1:false,c2:false});
+const fn=fun.find(x=>x.id===sel),cl=fn.type==='Cliente',set=k=>e=>setF({...f,[k]:e.target.type==='checkbox'?e.target.checked:e.target.value}),upF=p=>setFun(fun.map(x=>x.id===sel?{...x,...p}:x)),ok=f.name&&f.phone&&f.email&&f.c1&&!PHI.test(f.name+' '+f.phone+' '+f.email);
+const go=()=>{if(!ok)return;onSubmit({...f,type:fn.type,fun:sel});setF({...f,name:'',phone:'',age:'',bud:'',c1:false,c2:false})};
+return html`<div className="grid md:grid-cols-2 gap-4 items-start fade">
+<div className="card p-4 sm:p-5"><div className="font-semibold mb-3">Creador de funnels</div>
+<${L} t="Funnel"><select value=${sel} onChange=${e=>setSel(e.target.value)}>${fun.map(x=>html`<option key=${x.id} value=${x.id}>${x.name}</option>`)}</select><//>
+<${L} t="Titular"><input value=${fn.head} onChange=${e=>upF({head:e.target.value})}/><//><${L} t="Botón (CTA)"><input value=${fn.cta} onChange=${e=>upF({cta:e.target.value})}/><//>
+<button className="ghost" onClick=${()=>{const id='f'+Date.now();setFun([...fun,{...fn,id,name:fn.name+' (copia)'}]);setSel(id)}}>＋ Duplicar funnel</button>
+<div className="font-semibold mt-5 mb-2 text-sm">Registro en vivo</div><div className="mono text-xs space-y-1" style=${{minHeight:90}}>${log.length?log.map((s,i)=>html`<div key=${i} className="fade" style=${{color:'#34d399'}}>✓ ${s}</div>`):html`<div className="mut">Envía el formulario para ver el flujo: captura → Round-Robin → 1er SMS de la IA → Pipeline.</div>`}</div></div>
+<div className="card p-4 sm:p-5" style=${{borderColor:'#2f4560'}}><div className="text-[10px] mut mono mb-2">FORMULARIO PÚBLICO · VISTA PREVIA</div><div className="text-lg font-semibold mb-3 leading-tight">${fn.head}</div>
+<${L} t="Nombre completo"><input value=${f.name} onChange=${set('name')}/><//><${L} t="Teléfono móvil"><input value=${f.phone} onChange=${set('phone')} placeholder="(305) 555-0142"/><//><${L} t="Email"><input type="email" value=${f.email} onChange=${set('email')}/><//>
+<div className="grid grid-cols-3 gap-2"><${L} t="Estado"><input value=${f.state} onChange=${set('state')} maxLength="2"/><//><${L} t="Edad"><input type="number" value=${f.age} onChange=${set('age')}/><//>${cl?html`<${L} t="$/mes"><input type="number" value=${f.bud} onChange=${set('bud')}/><//>`:html`<label className="text-xs mut flex items-center gap-2 mt-5"><input type="checkbox" style=${{width:'auto'}} checked=${f.lic} onChange=${set('lic')}/>Tengo licencia</label>`}</div>
+<label className="flex gap-2 text-[11px] mut mb-2"><input type="checkbox" style=${{width:'auto'}} checked=${f.c1} onChange=${set('c1')}/><span>${C1}</span></label>
+<label className="flex gap-2 text-[11px] mut mb-3"><input type="checkbox" style=${{width:'auto'}} checked=${f.c2} onChange=${set('c2')}/><span>${C2}</span></label>
+<button className="btn w-full justify-center" style=${{opacity:ok?1:.4}} onClick=${go}>${fn.cta}</button><div className="text-[10px] mut mt-2">Agencia independiente; no somos la aseguradora. Revisa los textos legales con tu asesor.</div><${LegalLinks}/></div></div>`}
+
+function Mine({a,pol,lds,mx,onOpen}){
+const mp=pol.filter(p=>p.ag===a.id&&p.d<=mx),iss=mp.filter(p=>p.st==='Issued'),uw=mp.filter(p=>p.st==='UW'),cm=p=>p.ap*a.lvl/100,ap=S(iss,p=>p.ap),cit=lds.filter(l=>l.ag===a.id&&l.stage==='Cita Agendada'),c=a.per>=90?'#34d399':a.per>=80?'#fbbf24':'#f87171';
+return html`<div className="space-y-4 fade"><div className="grid grid-cols-2 lg:grid-cols-4 gap-3">${[['Producción (AP emitida)',fmt(ap),'#34d399'],['Mi comisión @ '+a.lvl+'%',fmt(ap*a.lvl/100),'#34d399'],['En underwriting',fmt(S(uw,cm)),'#fbbf24'],['Mi persistencia',a.per+'%',c]].map(([t,v,k])=>html`<div key=${t} className="card p-4"><div className="text-xs mut">${t}</div><div className="mono text-2xl font-semibold mt-2" style=${{color:k}}>${v}</div></div>`)}</div>
+<div className="grid md:grid-cols-2 gap-4 items-start"><div className="card p-4"><div className="font-semibold mb-3">Mi calendario de hoy</div>${cit.length?cit.map(l=>html`<button key=${l.id} onClick=${()=>onOpen(l.id)} className="w-full flex justify-between items-center rounded-xl p-3 mb-2 text-left" style=${{background:'#0a0f15',border:'1px solid #1a2330'}}><span><b className="text-sm">${l.name}</b><div className="text-[11px] mut">${l.type==='Cliente'?'IUL / LB · $'+l.bud+'/mes':'Reclutamiento'}</div></span><span className="mono text-sm" style=${{color:'#a78bfa'}}>${l.t||'—'}</span></button>`):html`<div className="text-sm mut">Sin citas agendadas.</div>`}</div>
+<div className="card p-4 scroll"><div className="font-semibold mb-3">Mis comisiones</div><table className="w-full text-sm" style=${{minWidth:360}}><tbody>${mp.map(p=>html`<tr key=${p.id} style=${{borderTop:'1px solid #1a2330'}}><td className="py-2">${p.cl}<div className="text-[11px] mut">${p.pr}</div></td><td className="mono">${fmt(p.ap)}</td><td className="mono" style=${{color:p.st==='Issued'?'#34d399':'#fbbf24'}}>${fmt(cm(p))}</td><td className="text-[11px] mut">${p.st==='Issued'?'Emitida':'UW'}</td></tr>`)}</tbody></table></div></div></div>`}
+
+function Scripts(){const[o,setO]=useState(0);return html`<div className="space-y-2 fade"><div className="font-semibold mb-2">Guiones IUL / Living Benefits</div><${Banner}/>${SCR.map(([t,x],i)=>html`<div key=${t} className="card p-4 cursor-pointer" onClick=${()=>setO(o===i?-1:i)}><div className="flex justify-between text-sm font-medium">${t}<span className="mut">${o===i?'−':'+'}</span></div>${o===i&&html`<div className="text-sm mut mt-2 leading-relaxed fade">${x}</div>`}</div>`)}</div>`}
+
+function DB(){return html`<div className="space-y-4 fade"><div className="card p-4 sm:p-5"><div className="font-semibold mb-1">Esquema PostgreSQL (Supabase)</div><div className="text-xs mut mb-2">Mismos modelos que usa esta app: Users/Roles, Agents, Leads, Messages, Policies, Funnels.</div><pre className="mono text-[11px] whitespace-pre scroll" style=${{color:'#34d399'}}>${SQL}</pre></div><div className="card p-4 sm:p-5"><div className="font-semibold mb-2">Mapa estado → backend (Supabase + Twilio + API de IA)</div><pre className="mono text-[11px] whitespace-pre scroll mut">${MAP}</pre></div></div>`}
+
+const iso=d=>new Date(Date.now()+d*864e5).toISOString().slice(0,10),dl=e=>e?Math.ceil((new Date(e)-Date.now())/864e5):null;
+const cn=(id,name,st,track,o={})=>({id,name,st,track,pre:false,reg:false,sim:0,exam:false,fp:false,licFile:'',npn:'',exp:'',coi:'',w9:'',agree:false,sig:'',signed:false,rv:{},status:'En proceso',...o});
+const CD0=[cn('c1','Nina Patel','FL','unlic'),cn('c2','Andre Collins','TX','lic'),
+cn('c3','Victor Salas','NV','lic',{licFile:'salas_license.pdf',npn:'18340022',exp:iso(45),coi:'salas_coi.pdf',w9:'salas_w9.pdf',signed:true,sig:'Victor Salas'}),
+cn('c4','Elena Ríos','CA','unlic',{pre:true,reg:true,sim:72}),
+cn('c5','Laura Gómez','AZ','lic',{licFile:'gomez_license.pdf',npn:'20155871',exp:iso(210),coi:'gomez_coi.pdf',w9:'gomez_w9.pdf',signed:true,sig:'Laura Gómez'})];
+const u1=c=>c.pre&&c.reg,u2=c=>c.sim>=80&&c.exam&&c.fp,u3=c=>c.licFile&&c.npn.length>=6,hasLic=c=>c.track==='lic'||u3(c),k1=c=>c.licFile&&c.npn.length>=6&&c.exp,k2=c=>!!c.coi,k3=c=>c.w9&&c.signed;
+const ready=c=>hasLic(c)&&k1(c)&&k2(c)&&k3(c),cst=c=>c.status!=='En proceso'?c.status:ready(c)?'Listo para revisión':'En proceso';
+const CLASES=[['Martes · 7:00 PM CT','Q&A semanal de examen estatal'],['Jueves · 7:00 PM CT','Clase en vivo: repaso de IUL y ética'],['Sábado · 10:00 AM CT','Sala de práctica: simulador']],LADDER=[0,25000,75000,150000,300000];
+const Lk=({u,t,k,c='btn'})=>html`<a href=${u||'#'} target="_blank" rel="noopener noreferrer" onClick=${k} className=${c+' items-center'} style=${{opacity:u?1:.4,display:'inline-flex',gap:6}}>${t}<${I} n="ext" s=${13}/></a>`;
+const Up=({v,on,t})=>v?html`<span className="text-xs mono" style=${{color:'#34d399'}}>✓ ${v}</span>`:html`<span className="flex gap-2 flex-wrap"><label className="ghost cursor-pointer flex gap-1 items-center"><input type="file" style=${{display:'none'}} onChange=${e=>e.target.files[0]&&on(e.target.files[0].name)}/><${I} n="up" s=${13}/>${t}</label><button className="ghost" onClick=${()=>on('demo.pdf')}>Usar archivo demo</button></span>`;
+const Step=({n,t,lock,done,children})=>html`<div className="card p-4" style=${{opacity:lock?.55:1,borderColor:done?'#1f4d3d':''}}><div className="flex items-center gap-2 mb-2"><span className="w-6 h-6 rounded-full flex items-center justify-center text-xs mono" style=${{background:done?'#34d399':'#14202b',color:done?'#04130c':'#7d8ba0'}}>${done?html`<${I} n="check" s=${13}/>`:lock?html`<${I} n="lock" s=${12}/>`:n}</span><b className="text-sm">${t}</b></div>${lock?html`<div className="text-xs mut">Bloqueado: completa el paso anterior.</div>`:children}</div>`;
+
+function Cand({c,pick,up,cfg}){
+const set=(k,v)=>up(c.id,{[k]:v}),d=dl(c.exp),lad=LADDER.map((t,i)=>[t,Math.min(100,cfg.lvl+5*i)]),hl=hasLic(c),s=cst(c);
+const inp=(k,ph)=>html`<input value=${c[k]} placeholder=${ph} onChange=${e=>set(k,e.target.value)}/>`,ck=(k,t,dis)=>html`<label className="flex gap-2 text-sm mb-2" style=${{opacity:dis?.4:1}}><input type="checkbox" style=${{width:'auto'}} disabled=${dis} checked=${c[k]} onChange=${e=>set(k,e.target.checked)}/>${t}</label>`;
+return html`<div className="space-y-3 fade max-w-2xl"><div className="flex flex-wrap gap-2 items-center"><div className="font-semibold mr-auto">${c.name} <span className="text-xs mono px-2 py-1 rounded-full ml-2" style=${{background:'#14202b',color:'#60a5fa'}}>${s}</span></div>${[['c1','Sin licencia'],['c2','Con licencia']].map(([k,t])=>html`<button key=${k} className=${'ghost '+(c.id===k?'on':'')} onClick=${()=>pick(k)}>${t}</button>`)}</div>
+${c.track==='unlic'&&html`<div className="text-xs mut mono tracking-widest">INCUBADORA · RUTA SIN LICENCIA</div>
+<${Step} n=${1} t="Curso Pre-Licensing + clases en vivo" done=${u1(c)}><div className="flex flex-wrap gap-2 mb-3"><${Lk} u=${cfg.pre} t="Ir al curso Pre-Licensing" k=${()=>set('pre',true)}/>${c.pre&&html`<span className="text-xs self-center" style=${{color:'#34d399'}}>✓ Curso iniciado</span>`}</div><div className="text-xs mut mb-1">CLASES EN VIVO & Q&A SEMANALES</div>${CLASES.map(([h,t])=>html`<div key=${h} className="text-sm py-1" style=${{borderTop:'1px solid #1a2330'}}>${t}<div className="text-[11px] mut mono">${h}</div></div>`)}<div className="flex flex-wrap gap-2 mt-2"><button className="ghost" onClick=${()=>set('reg',true)}>${c.reg?'✓ Registrado':'Registrarme a las clases'}</button><${Lk} u=${cfg.qa} t="Acceso Zoom" c="ghost"/></div><//>
+<${Step} n=${2} t="Tracker de progreso" lock=${!u1(c)} done=${u2(c)}><${L} t=${'Simulador de examen: '+c.sim+'% (mínimo 80%)'}><input type="range" min="0" max="100" value=${c.sim} onChange=${e=>set('sim',+e.target.value)}/><//>${ck('exam','Examen estatal aprobado',c.sim<80)}${ck('fp','Huellas / aplicación estatal completada',!c.exam)}<//>
+<${Step} n=${3} t="Sube tu licencia aprobada + NPN" lock=${!u2(c)} done=${u3(c)}><div className="space-y-3"><${Up} v=${c.licFile} on=${v=>set('licFile',v)} t="Subir licencia"/>${inp('npn','NPN (mín. 6 dígitos)')}</div><//>
+${!hl&&html`<${Step} n=${4} t="Ruta de Contracting" lock=${true}/>`}${u3(c)&&c.track==='unlic'&&html`<div className="rounded-xl p-3 text-sm fade" style=${{background:'#34d39918',border:'1px solid #34d39966',color:'#34d399'}}>🔓 ¡Ruta de Contracting desbloqueada!</div>`}`}
+${hl&&html`<div className="text-xs mut mono tracking-widest">FAST-TRACK CONTRACTING</div>
+<${Step} n=${1} t="Licencia, NPN y alerta CE" done=${!!k1(c)}><div className="space-y-3"><${Up} v=${c.licFile} on=${v=>set('licFile',v)} t="Subir licencia estatal"/>${inp('npn','NPN')}<${L} t="Fecha de expiración"><input type="date" value=${c.exp} onChange=${e=>set('exp',e.target.value)}/><//>${d!==null&&d<60&&html`<div className="rounded-xl p-3 text-sm flex flex-wrap gap-2 items-center" style=${{background:'#f8717118',border:'1px solid #f8717166',color:'#fca5a5'}}><${I} n="warn" s=${16}/>${d<0?'Licencia vencida':'Tu licencia vence en '+d+' días'}<${Lk} u=${cfg.ce} t="Partner de Continuing Education (CE)"/></div>`}</div><//>
+<${Step} n=${2} t="E&O" lock=${!k1(c)} done=${k2(c)}><div className="space-y-3"><${Lk} u=${cfg.eo} t="Adquirir E&O con nuestro partner"/><${Up} v=${c.coi} on=${v=>set('coi',v)} t="Subir COI"/></div><//>
+<${Step} n=${3} t="W-9 + Acuerdo de Sub-Agencia" lock=${!k2(c)} done=${!!k3(c)}><div className="space-y-3"><${Up} v=${c.w9} on=${v=>set('w9',v)} t="Subir W-9"/><div className="text-sm">Tu % inicial: <b className="mono" style=${{color:'#34d399'}}>${cfg.lvl}%</b></div><table className="w-full text-xs mono">${lad.map(([t,l],i)=>html`<tr key=${i} style=${{borderTop:'1px solid #1a2330'}}><td className="py-1">Nivel ${i+1}</td><td>${t?'AP ≥ '+fmt(t):'Inicio'}</td><td style=${{color:'#34d399'}}>${l}%</td></tr>`)}</table><div className="text-[10px] mut">Valores de ejemplo; el CEO define los reales.</div><div className="rounded-xl p-3 text-[11px] leading-relaxed mut overflow-auto" style=${{background:'#0a0f15',border:'1px solid #1a2330',maxHeight:190}}>${ICA(cfg)}</div>${c.signed?html`<div className="text-xs mono" style=${{color:'#34d399'}}>✓ Firmado: ${c.sig} · ${c.cver||cfg.cv} · ${c.signedAt?c.signedAt.slice(0,19).replace('T',' ')+' UTC':'—'} · IP ${c.signedIp||'—'}</div>`:html`${ck('agree','Acepto los términos del Acuerdo de Sub-Agencia',false)}${inp('sig','Escribe tu nombre completo para firmar')}<button className="btn" disabled=${!c.agree||c.sig.length<3} style=${{opacity:c.agree&&c.sig.length>2?1:.4}} onClick=${()=>up(c.id,{signed:true,signedAt:new Date().toISOString(),signedIp:'203.0.113.'+(10+Math.floor(Math.random()*200)),cver:cfg.cv})}>Firmar acuerdo</button>`}</div><//>`}
+<div className="text-sm mut">${{'En proceso':'Completa los pasos para enviar tu expediente.','Listo para revisión':'✓ Expediente en revisión del Onboarding Specialist.','Contracting Enviado a FMO':'✓ Tu contracting fue enviado a la FMO. Te avisaremos al activarse tu appointment.','Appointment Activo':'🎉 Appointment activo: ya recibes leads.'}[s]}</div></div>`}
+
+function Queue({cands,up,dispatch,markActive,disp,closeDisp}){
+const[tb,setTb]=useState('lic'),is=(k,c)=>k==='lic'?hasLic(c):!hasLic(c),list=cands.filter(c=>is(tb,c)),chip=(t,c)=>html`<span className="text-[11px] mono px-2 py-1 rounded-full" style=${{background:c+'22',color:c}}>${t}</span>`;
+const D=(c,k,t,f)=>html`<label key=${k} className="flex items-center gap-2 text-xs"><input type="checkbox" style=${{width:'auto'}} disabled=${!f} checked=${!!c.rv[k]} onChange=${e=>up(c.id,{rv:{...c.rv,[k]:e.target.checked}})}/>${t}: <span className="mono" style=${{color:f?'#e6edf5':'#7d8ba0'}}>${f||'sin cargar'}</span></label>`;
+const dc=disp&&cands.find(c=>c.id===disp.id);
+return html`<div className="space-y-3 fade"><div className="flex gap-2 items-center"><div className="font-semibold mr-auto">Cola de candidatos</div>${[['lic','Con licencia'],['unlic','Sin licencia']].map(([k,t])=>html`<button key=${k} className=${'ghost '+(tb===k?'on':'')} onClick=${()=>setTb(k)}>${t} <span className="mono">${cands.filter(c=>is(k,c)).length}</span></button>`)}</div>
+${disp&&html`<div className="card p-4 fade" style=${{borderColor:'#1f4d3d'}}><div className="flex justify-between mb-2"><b className="text-sm">Automatización · ${dc.name}</b><button onClick=${closeDisp} className="mut"><${I} n="x" s=${15}/></button></div><div className="mono text-xs space-y-1">${disp.log.map((s,i)=>html`<div key=${i} className="fade" style=${{color:s.startsWith('[IA')?'#818cf8':s.startsWith('[Comms')?'#fbbf24':'#34d399'}}>${s}</div>`)}${!disp.done&&html`<div className="mut">▍ ejecutando…</div>`}</div>${dc.status==='Contracting Enviado a FMO'&&html`<button className="btn mt-3" onClick=${()=>markActive(dc.id)}>Marcar Appointment Activo</button>`}<div className="text-[10px] mut mt-2">Envíos simulados · en producción: email/SMS e IA desde el servidor.</div></div>`}
+${list.map(c=>{const s=cst(c),d=dl(c.exp),ok=s==='Listo para revisión'&&c.rv.lic&&c.rv.coi&&c.rv.w9,n=[u1(c),u2(c),u3(c)].filter(Boolean).length;return html`<div key=${c.id} className="card p-4"><div className="flex flex-wrap gap-2 items-center justify-between mb-2"><div><b>${c.name}</b><span className="mut text-xs"> · ${c.st}</span></div><div className="flex gap-2">${d!==null&&chip(d<0?'CE vencida':'CE: '+d+' días',d<60?'#f87171':d<120?'#fbbf24':'#34d399')}${chip(s,s==='Appointment Activo'?'#34d399':s==='En proceso'?'#7d8ba0':'#60a5fa')}</div></div>
+${hasLic(c)?html`<div className="grid sm:grid-cols-3 gap-2 mb-3">${D(c,'lic','Licencia'+(c.npn?' ('+c.npn+')':''),c.licFile)}${D(c,'coi','COI',c.coi)}${D(c,'w9','W-9',k3(c)?c.w9:'')}</div>${s==='Contracting Enviado a FMO'?html`<button className="btn" onClick=${()=>markActive(c.id)}>Marcar Appointment Activo</button>`:s==='Appointment Activo'?null:html`<button className="btn" disabled=${!ok} style=${{opacity:ok?1:.4}} onClick=${()=>dispatch(c)}>Aprobar y Despachar Paquete a FMO</button>`}${s==='Listo para revisión'&&!ok&&html`<div className="text-[11px] mut mt-2">Marca los 3 documentos como revisados para habilitar el despacho.</div>`}`:html`<div className="text-sm mut">Incubadora · ${n}/3 pasos (curso → examen → licencia)</div><div className="h-2 rounded mt-2" style=${{background:'#0a0f15'}}><div className="bar h-2 rounded" style=${{width:n/3*100+'%',background:'#818cf8'}}></div></div>`}</div>`})}</div>`}
+
+function Cfg({cfg,setCfg}){const f=(k,t)=>html`<${L} t=${t}><input value=${cfg[k]} onChange=${e=>setCfg({...cfg,[k]:e.target.value})}/><//>`;
+return html`<div className="card p-4 sm:p-5 fade max-w-2xl"><div className="font-semibold mb-1">Configuración de partners</div><div className="text-xs mut mb-4">Alimentan el portal del candidato y el despacho a la FMO.</div>${f('pre','URL Curso Pre-Licensing')}${f('qa','URL Calendario Q&A / Clases (Zoom)')}${f('eo','URL Partner E&O')}${f('ce','URL Partner CE')}${f('fmo','Email de Contracting de la FMO')}${f('llc','Nombre legal de la LLC')}${f('addr','Dirección comercial (CAN-SPAM)')}${f('cv','Versión del Acuerdo 1099')}<${L} t="% inicial de comisión del nuevo agente"><input type="number" value=${cfg.lvl} onChange=${e=>setCfg({...cfg,lvl:+e.target.value||0})}/><//></div>`}
+
+const PHI=/\b\d{3}-\d{2}-\d{4}\b|\b(?:\d[ -]?){13,16}\b/;
+const C1='Acepto recibir correos electrónicos de la agencia (incluidos mensajes redactados con ayuda de IA) sobre mi consulta. Puedo darme de baja en cualquier momento con el enlace Unsubscribe. (Obligatorio)',C2='Acepto ser contactado por llamadas y mensajes de texto, posiblemente automatizados o pregrabados, al número indicado. El consentimiento no es condición de compra. Pueden aplicar tarifas. Responde STOP para cancelar. (Opcional)';
+const FOOT=(c,t)=>`${c.llc} · ${c.addr}\nSomos una agencia de seguros independiente; no somos la aseguradora ni sus afiliados. Todo producto está sujeto a aprobación (underwriting) y a los términos de la póliza.\nDejar de recibir correos: /api/unsubscribe?token=${t}`;
+const AI_PROMPT=c=>`Eres el asistente virtual de ${c.llc}, una agencia de seguros independiente (no somos la aseguradora).
+REGLAS DE CUMPLIMIENTO (obligatorias):
+1. PROHIBIDO llamar al IUL "inversión", "cuenta bancaria", "cuenta de ahorros" o "libre de riesgo". Nunca prometas rendimientos, tasas ni resultados.
+2. OBLIGATORIO describirlo como un contrato de seguro de vida con acumulación indexada y beneficios en vida, sujeto a aprobación médica/financiera (underwriting) y a los términos de la póliza.
+3. No des asesoría fiscal, legal ni de inversión: deriva al agente licenciado.
+4. Nunca pidas ni aceptes SSN, tarjetas, cuentas bancarias ni información médica; esa información se captura solo en la e-App oficial de la aseguradora.
+5. Si el contacto escribe STOP, baja o unsubscribe, confirma y no envíes más mensajes.
+6. Si preguntan, indícales que eres una IA. Escala a un agente humano ante dudas de producto, quejas o urgencias.
+7. Todo correo termina con el pie legal (LLC, dirección, descargo y enlace de baja).`;
+const SQL2=`alter table agency_settings add column legal_name text, add column business_address text, add column contract_version text default 'ICA-2026.11';
+alter table leads add column unsubscribed boolean not null default false, add column unsubscribed_at timestamptz,
+  add column unsubscribe_token uuid not null default gen_random_uuid();
+create table consent_logs (id uuid primary key default gen_random_uuid(), lead_id uuid references leads on delete restrict,
+  email text, phone text, ip_address inet, user_agent text, exact_consent_text_shown text not null,
+  email_consent_checked boolean not null, phone_consent_checked boolean not null, consented_at timestamptz not null default now());
+alter table consent_logs enable row level security;
+revoke update, delete, truncate on consent_logs from anon, authenticated;
+create function consent_logs_immutable() returns trigger language plpgsql as $$ begin raise exception 'consent_logs es append-only'; end $$;
+create trigger t_cl_row before update or delete on consent_logs for each row execute function consent_logs_immutable();
+create trigger t_cl_trunc before truncate on consent_logs for each statement execute function consent_logs_immutable();
+create policy ceo_read_consent on consent_logs for select using (public.get_my_role() = 'ceo');
+-- INSERT solo desde /api/leads/capture con service role (sin policy de insert para usuarios)
+alter table candidates add column agreement_version text, add column agreement_signed_name text,
+  add column agreement_signed_at timestamptz, add column agreement_signed_ip inet;
+alter table candidate_documents add column purge_after timestamptz, add column purged_at timestamptz;
+-- Storage: cada candidato solo sube a su carpeta
+drop policy "Candidate upload own onboarding docs" on storage.objects;
+create policy candidate_upload_own on storage.objects for insert with check (
+  bucket_id = 'onboarding-docs' and (storage.foldername(name))[1] = auth.uid()::text);`;
+const API2=`POST /api/leads/capture   valida PHI, inserta lead + consent_logs (service role), asigna Round-Robin
+GET  /api/unsubscribe?token=...   leads.unsubscribed=true; todo envío automático revisa el flag antes de enviar
+POST /api/onboarding/dispatch-fmo   paquete por correo seguro a agency_settings.fmo_contracting_email;
+     si Resend confirma: candidate_documents(w9).purge_after=now() → job borra el objeto y fija purged_at
+POST /api/candidates/:id/sign   guarda nombre, hora UTC, IP y agreement_version en candidates`;
+const LEG={privacy:['Política de Privacidad',['{llc} es una agencia de seguros de vida independiente; no somos la aseguradora.','Recopilamos nombre, correo, teléfono, estado, edad y presupuesto aproximado, además de IP y navegador al enviar un formulario (como prueba de tu consentimiento).','No recopilamos SSN, datos de tarjetas ni información médica en este sitio; esa información se captura solo en la e-App oficial de la aseguradora.','Usamos tus datos para responder tu solicitud, asignarte un agente licenciado, enviarte las comunicaciones que autorizaste y cumplir obligaciones legales.','Compartimos datos solo con tu agente asignado, la aseguradora o FMO cuando solicitas una cotización o póliza, y proveedores que procesan datos por nuestra cuenta. No vendemos tus datos.','Conservamos los registros de consentimiento el tiempo que exija la ley. Para acceso, corrección o eliminación, escríbenos a {addr}.','Puedes darte de baja de los correos con el enlace Unsubscribe y de los mensajes de texto respondiendo STOP.']],terms:['Términos de Uso',['Este sitio ofrece información general y solicitud de contacto; no constituye una oferta de seguro ni asesoría legal, fiscal o de inversión.','La cobertura depende de la aprobación de la aseguradora (underwriting) y de los términos de la póliza. Enviar un formulario no garantiza cobertura ni precio.','Al enviar un formulario confirmas que la información es tuya y veraz y autorizas las comunicaciones que marcaste.','No envíes SSN, tarjetas ni datos médicos por este sitio, correo o mensajes.','Limitación de responsabilidad y ley aplicable: completar según tu estado de operación con tu asesor legal.']],disclosures:['Divulgaciones',['{llc} opera como agencia de seguros independiente y no es la aseguradora ni una de sus afiliadas. Las licencias varían por estado; solo ofrecemos productos donde el agente está licenciado.','El IUL es un contrato de seguro de vida con acumulación indexada y beneficios en vida, sujeto a aprobación médica y financiera (underwriting) y a los términos de la póliza. No es una inversión, un depósito bancario ni una cuenta libre de riesgo, y no se garantizan rendimientos.','Los beneficios en vida adelantan parte del beneficio por fallecimiento si se cumplen las condiciones del contrato; pueden reducir el beneficio de los beneficiarios y tener costos o implicaciones fiscales.','Los valores en efectivo dependen de primas, costos y límites del contrato (por ejemplo, topes y participación del índice). Pide la ilustración oficial de la aseguradora.','Las ilustraciones son proyecciones no garantizadas. Consulta a un asesor fiscal o legal para tu caso.']]};
+const LegalLinks=()=>html`<div className="text-[11px] mut mt-4 flex gap-3 justify-center"><a href="#privacy" className="underline">Privacidad</a><a href="#terms" className="underline">Términos</a><a href="#disclosures" className="underline">Divulgaciones</a></div>`;
+function Legal({p,cfg}){const[t,ls]=LEG[p];return html`<div className="max-w-2xl mx-auto p-5 fade"><a href="#" className="text-xs mut">← Volver</a><h1 className="text-2xl font-semibold my-3">${t}</h1><div className="text-[11px] mb-4 p-2 rounded-lg" style=${{background:'#fbbf2414',color:'#fcd34d'}}>Plantilla: revisa este texto con tu asesor legal antes de producción.</div><ul className="space-y-3 text-sm mut">${ls.map((x,i)=>html`<li key=${i}>${x.replace('{llc}',cfg.llc).replace('{addr}',cfg.addr)}</li>`)}</ul><div className="mt-6 text-xs mut">${cfg.llc} · ${cfg.addr}</div><${LegalLinks}/></div>`}
+function Login({cfg,go}){return html`<div className="min-h-screen flex items-center justify-center p-4"><div className="card p-6 w-full max-w-sm fade"><div className="text-xs mut mono tracking-widest mb-1">AGENCY OS</div><div className="text-xl font-semibold mb-4">Iniciar sesión</div><${L} t="Email"><input type="email" placeholder="tu@agencia.com"/><//><${L} t="Contraseña"><input type="password"/><//><button className="btn w-full justify-center" onClick=${go}>Entrar (demo)</button><div className="text-[10px] mut mt-3 text-center">Demo sin autenticación real. ${cfg.llc} es una agencia independiente, no la aseguradora.</div><${LegalLinks}/></div></div>`}
+const Banner=()=>html`<div className="rounded-xl p-3 text-xs flex gap-2" style=${{background:'#fbbf2414',border:'1px solid #fbbf2455',color:'#fcd34d'}}><${I} n="warn" s=${15}/><span><b>Recordatorio de compliance:</b> el IUL es un contrato de seguro de vida con acumulación indexada y beneficios en vida, sujeto a underwriting y a los términos de la póliza. Nunca lo llames inversión, cuenta bancaria ni libre de riesgo. No captures SSN, tarjetas ni datos médicos aquí: usa la e-App oficial de la aseguradora.</span></div>`;
+const ICA=c=>html`<div><b>ACUERDO DE CONTRATISTA INDEPENDIENTE (1099) · v${c.cv}</b><br/>Entre ${c.llc} ("la Agencia") y el firmante ("el Contratista").<br/><b>1. Relación 1099.</b> El Contratista es contratista independiente, no empleado: controla su tiempo y métodos, paga sus impuestos y gastos, y no recibe salario ni beneficios laborales. Debe mantener licencia estatal vigente y E&O.<br/><b>2. Comisiones y ascensos.</b> Se pagan según la tabla anterior, sobre la prima efectivamente cobrada por la aseguradora, y están sujetas a chargebacks por lapso o cancelación. Nivel inicial: ${c.lvl}%.<br/><b>3. Confidencialidad.</b> Los leads, datos de clientes, scripts y tecnología de la Agencia son confidenciales y solo se usan para negocio de la Agencia conforme a la ley. No se capturan SSN, tarjetas ni datos médicos fuera de la e-App oficial.<br/><b>4. No-solicitación.</b> Durante la relación y 12 meses después, no solicitará agentes, candidatos ni leads de la Agencia para otra organización (su exigibilidad varía por estado).<br/><b>5. Cumplimiento.</b> Cumplirá las leyes de seguros, TCPA y CAN-SPAM y usará solo materiales aprobados; no puede llamar "inversión" al IUL.<br/><b>6. Terminación.</b> Cualquiera de las partes puede terminar con aviso escrito.<br/><i>Plantilla: revísala con tu abogado.</i></div>`;
+function Comp({cfg,consents}){return html`<div className="space-y-4 fade"><div className="card p-4"><b className="text-sm">Prompt de sistema · Claude (guardrails)</b><pre className="mono text-[11px] whitespace-pre-wrap mut mt-2">${AI_PROMPT(cfg)}</pre></div><div className="card p-4"><b className="text-sm">Pie CAN-SPAM automático (Resend)</b><pre className="mono text-[11px] whitespace-pre-wrap mut mt-2">${FOOT(cfg,'{unsubscribe_token}')}</pre></div><div className="card p-4 scroll"><div className="flex justify-between mb-2"><b className="text-sm">consent_logs</b><span className="text-[10px] mono px-2 py-1 rounded-full" style=${{background:'#34d39922',color:'#34d399'}}>SOLO INSERCIÓN</span></div>${consents.length?html`<table className="w-full text-xs mono" style=${{minWidth:620}}><tbody>${consents.map(c=>html`<tr key=${c.lead_id} style=${{borderTop:'1px solid #1a2330'}}><td className="py-2">${c.email}<div className="mut">${c.phone}</div></td><td>${c.ip_address}</td><td>email ${c.email_consent_checked?'✓':'✗'} · tel ${c.phone_consent_checked?'✓':'✗'}</td><td className="mut">${c.consented_at.slice(0,19).replace('T',' ')} UTC</td></tr>`)}</tbody></table>`:html`<div className="text-xs mut">Envía un formulario en Funnels & Captura para generar registros (texto exacto, IP y user agent quedan guardados).</div>`}</div><div className="card p-4"><b className="text-sm">Migración SQL (sobre tu esquema definitivo)</b><pre className="mono text-[11px] whitespace-pre scroll mt-2" style=${{color:'#34d399'}}>${SQL2}</pre></div><div className="card p-4"><b className="text-sm">Endpoints a implementar</b><pre className="mono text-[11px] whitespace-pre scroll mut mt-2">${API2}</pre></div></div>`}
+
+function App(){
+const[ag,setAg]=useState(AGENTS0),[pol0,setPol]=useState(POL0),[rng,setRng]=useState('Mes'),[my,setMy]=useState(90),[edit,setEdit]=useState(null),[modal,setModal]=useState(null),[mode,setMode]=useState('Clientes'),[extra,setExtra]=useState({Clientes:0,Reclutamiento:0}),[feed,setFeed]=useState([FEED[0]]),[pr,setPr]=useState([false,false,false]),[f,setF]=useState({kind:'pol',ag:'me',cl:'',pr:PRODUCTS[0],ap:'',st:'UW',name:'',lvl:70});
+const[role,setRole]=useState('ceo'),[tab,setTab]=useState('dash'),[lds,setLds]=useState(LD0),[open,setOpen]=useState(null),[rr,setRr]=useState({off:{},ptr:0}),[fun,setFun]=useState(FUN_SEED),[log,setLog]=useState([]);
+const ME='a6',meA=ag.find(a=>a.id===ME);
+const pol=[...pol0,...lds.filter(l=>l.type==='Cliente'&&l.stage==='Póliza Emitida'&&l.ag).map(l=>({id:'L'+l.id,ag:l.ag,cl:l.name,pr:'IUL + Living Benefits',ap:l.ap||l.bud*12,st:'Issued',d:0}))];
+const elig=ag.filter(a=>a.lic==='Active'&&!rr.off[a.id]);
+const upd=(id,p)=>setLds(x=>x.map(l=>l.id===id?{...l,...p}:l)),addMsg=(id,m)=>setLds(x=>x.map(l=>l.id===id?{...l,msgs:[...l.msgs,m]}:l));
+const setStage=(id,s)=>{const l=lds.find(x=>x.id===id);if(!l||l.stage===s)return;const hire=l.type==='Reclutamiento'&&s==='Póliza Emitida'&&!l.hired;if(hire)setAg(a=>[...a,{id:'R'+l.id,name:l.name,lic:l.lic?'Active':'Pending',lsw:'Onboarding',lvl:65,per:100}]);setLds(x=>x.map(y=>y.id===id?{...y,stage:s,hired:y.hired||hire,msgs:[...y.msgs,M('note',nowT(),'Etapa → '+stl(y,s))]}:y))};
+const capture=d=>{const id='l'+Date.now(),cl=d.type==='Cliente',to=cl&&elig.length?elig[rr.ptr%elig.length].id:'me';if(cl&&elig.length)setRr(r=>({...r,ptr:r.ptr+1}));setConsents(x=>[{lead_id:id,email:d.email,phone:d.phone,ip_address:'203.0.113.'+(10+Math.floor(Math.random()*200)),user_agent:navigator.userAgent.slice(0,60),exact_consent_text_shown:C1+' | '+C2,email_consent_checked:!!d.c1,phone_consent_checked:!!d.c2,consented_at:new Date().toISOString()},...x]);
+setLds(x=>[{id,type:d.type,name:d.name,st:d.state,age:+d.age||0,bud:+d.bud||0,lic:!!d.lic,stage:'Nuevo',ag:to,d:0,ap:(+d.bud||0)*12,fun:d.fun,msgs:[M('ai',nowT(),`Hola ${d.name.split(' ')[0]}, soy el asistente virtual (IA) de la agencia. Recibí tu solicitud y te escribo por correo. Somos una agencia independiente: cualquier producto está sujeto a underwriting y a los términos de la póliza. ¿Qué horario te sirve para una llamada corta?`)]},...x]);
+const nm=to==='me'?'CEO (reclutamiento)':ag.find(a=>a.id===to).name;
+['Lead capturado · consentimiento TCPA registrado','Round-Robin → asignado a '+nm,'La IA envía el 1er correo con pie legal (Resend simulado)','Lead colocado en el Pipeline · etapa Nuevo'].forEach((s,i)=>setTimeout(()=>setLog(g=>i?[...g,s]:[s]),i*600));
+setTimeout(()=>{setLds(x=>x.map(l=>l.id===id?{...l,stage:'Calificado por IA',msgs:[...l.msgs,M('lead',nowT(),'Hola, sí. Mañana por la tarde me funciona.'),M('ai',nowT(),'Perfecto. Te agendo con tu asesor y te confirmo por aquí.')]}:l));setLog(g=>[...g,'La IA calificó al lead · etapa Calificado por IA'])},3600)};
+const[cfg,setCfg]=useState({pre:'https://cursos.example.com/pre-licensing',qa:'https://zoom.us/j/0000000000',eo:'https://eo-partner.example.com',ce:'https://ce-partner.example.com',fmo:'contracting@fmo-example.com',lvl:65,llc:'Tu Agencia LLC',addr:'123 Main St, Suite 100, Miami, FL 33101',cv:'ICA-2026.11'}),[cands,setCands]=useState(CD0),[cid,setCid]=useState('c1'),[disp,setDisp]=useState(null);
+const cA=cands.find(c=>c.id===cid)||cands[0],upC=(id,p)=>setCands(x=>x.map(c=>c.id===id?{...c,...p}:c));
+const dispatch=c=>{const push=(s,d,fin)=>setTimeout(()=>{setDisp(v=>({...v,log:[...v.log,s]}));if(fin)fin()},d);setDisp({id:c.id,log:[],done:false});
+push('[IA Packager] Compilando Licencia + COI + W-9 en un solo paquete…',300);
+push(`[IA Packager] Email formal de contracting enviado a ${cfg.fmo} (National Life Group / LSW)`,1300);
+push(`[Comms Engine] Correo + SMS de confirmación enviados a ${c.name} con los siguientes pasos`,2400);
+push('[Compliance] Envío confirmado · W-9 marcado para eliminación automática del Storage (queda el registro de verificación y envío)',3100);
+push('[Dashboard Sync] Estado → Contracting Enviado a FMO',3700,()=>{upC(c.id,{status:'Contracting Enviado a FMO',w9Purged:true,w9:'eliminado del Storage tras envío'});setDisp(v=>({...v,done:true}))})};
+const markActive=id=>{const c=cands.find(x=>x.id===id);upC(id,{status:'Appointment Activo'});if(!ag.some(a=>a.id==='C'+id))setAg(a=>[...a,{id:'C'+id,name:c.name,lic:'Active',lsw:'Contracted',lvl:cfg.lvl,per:100}]);setDisp(v=>v&&v.id===id?{...v,log:[...v.log,'[Dashboard Sync] Appointment activo · agente visible en Sub-Agencia y Round-Robin']}:v)};
+const[consents,setConsents]=useState([]),[pg,setPg]=useState(location.hash.slice(1)),[auth,setAuth]=useState(false);useEffect(()=>{const h=()=>setPg(location.hash.slice(1));addEventListener('hashchange',h);return()=>removeEventListener('hashchange',h)},[]);
+const swRole=r=>{setRole(r);setTab({ceo:'dash',agent:'mi',cand:'path',ob:'queue'}[r]);setOpen(null)};
+const tabs={ceo:[['dash','Command Center'],['crm','CRM & Pipeline'],['rr','Round-Robin'],['fun','Funnels & Captura'],['queue','Onboarding'],['cfg','Partners'],['comp','Compliance'],['db','Backend']],agent:[['mi','Mi día'],['crm','Mi pipeline'],['gui','Guiones']],cand:[['path','Mi onboarding']],ob:[['queue','Cola de candidatos']]}[role];
+const bump=p=>setExtra(e=>({...e,[p]:e[p]+1}));
+useEffect(()=>{let i=0;const t=setInterval(()=>{i++;const m=FEED[i%FEED.length];setFeed(x=>[m,...x].slice(0,4));bump(/Reclut/.test(m)?'Reclutamiento':'Clientes')},6500);return()=>clearInterval(t)},[]);
+useEffect(()=>{window.AgencyAPI={ingest:e=>{if(e.type==='policy.created')setPol(p=>[{id:'w'+Date.now(),cl:'—',pr:'IUL',d:0,st:'UW',ag:e.data.agentId,...e.data,ap:e.data.annualPremium||e.data.ap},...p]);if(e.type==='agent.created')setAg(a=>[...a,{id:'w'+Date.now(),lic:'Pending',lsw:'Onboarding',per:100,...e.data}]);if(e.type==='lead.created')bump(e.data.pipeline)}}},[]);
+const inR=p=>p.d<=MAXD[rng];
+const sum=(a,fn)=>a.reduce((s,x)=>s+fn(x),0);
+const stats=ag.map(a=>{const ps=pol.filter(p=>p.ag===a.id&&inR(p));const prod=sum(ps.filter(p=>p.st==='Issued'),p=>p.ap),uw=sum(ps.filter(p=>p.st==='UW'),p=>p.ap),d=Math.max(0,my-a.lvl);return{...a,d,prod,uw,ovr:prod*d/100,uwO:uw*d/100}});
+const mine=pol.filter(p=>p.ag==='me'&&inR(p));
+const myAP=sum(mine.filter(p=>p.st==='Issued'),p=>p.ap),myUW=sum(mine.filter(p=>p.st==='UW'),p=>p.ap);
+const ovr=sum(stats,s=>s.ovr),teamAP=sum(stats,s=>s.prod),pipe=myUW*my/100+sum(stats,s=>s.uwO),pipeAP=myUW+sum(stats,s=>s.uw);
+const pers=(95+sum(ag,a=>a.per))/(ag.length+1);
+const fd=FUN0[mode],sc=SCALE[rng],ex=extra[mode];
+const lt=mode==='Clientes'?'Cliente':'Reclutamiento',LL=lds.filter(l=>l.type===lt),si=l=>STG.indexOf(l.stage),leads=Math.round(fd.leads*sc)+ex+LL.length,cit=Math.round(fd.cit*sc)+Math.floor(ex/3)+LL.filter(l=>si(l)>=2).length,show=Math.round(fd.show*sc)+LL.filter(l=>si(l)>=4).length,close=Math.round(fd.close*sc)+LL.filter(l=>si(l)===5).length,spend=fd.spend*sc;
+const stages=[['Leads',leads],['Citas agendadas',cit],['Citas asistidas',show],['Cierres',close]];
+const cpl=leads?spend/leads:0,cpa=close?spend/close:0;
+const hr=new Date().getHours(),greet=hr<12?'Buenos días':hr<19?'Buenas tardes':'Buenas noches';
+const sem=v=>v>=90?['#34d399','Saludable']:v>=80?['#fbbf24','Atención']:['#f87171','En riesgo'];
+const lic=s=>({Active:'#34d399',Contracted:'#34d399',Pending:'#fbbf24',Onboarding:'#60a5fa'}[s]||'#f87171');
+const save=()=>{if(f.kind==='pol'){if(!f.cl||!+f.ap)return;setPol(p=>[{id:'n'+Date.now(),ag:f.ag,cl:f.cl,pr:f.pr,ap:+f.ap,st:f.st,d:0},...p])}else{if(!f.name)return;setAg(a=>[...a,{id:'n'+Date.now(),name:f.name,lic:'Pending',lsw:'Onboarding',lvl:+f.lvl,per:100}])}setModal(null)};
+const set=k=>e=>setF({...f,[k]:e.target.value});
+const kp=[['Producción personal',myAP,`${fmt(myAP*my/100)} comisión @ ${my}%`,'dollar','#34d399'],['Overrides sub-agencia',ovr,`sobre ${fmt(teamAP)} AP del equipo`,'net','#818cf8'],['Pipeline en underwriting',pipe,`${fmt(pipeAP)} AP pendiente de emisión`,'clock','#fbbf24'],['Persistencia / retención',pers,'pólizas activas sin chargeback','shield','#22d3ee']];
+const done=pr.filter(Boolean).length;
+const tasks=['Firmar e-app de Sarah Whitman — IUL Max Funded ($24K AP, falta paramédico)','Plan de rescate: Jordan Hayes con 79% persistencia, 2 pólizas en riesgo de lapse','Onboarding LSW de Camila Reyes: licencia + E&O pendientes'];
+if(['privacy','terms','disclosures'].includes(pg))return html`<${Legal} p=${pg} cfg=${cfg}/>`;
+if(!auth)return html`<${Login} cfg=${cfg} go=${()=>setAuth(true)}/>`;
+return html`<div className="max-w-7xl mx-auto p-4 sm:p-6 lg:px-8 space-y-4">
+<header className="flex flex-wrap items-center justify-between gap-3 fade">
+<div><div className="text-xs mut mono tracking-widest">AGENCY COMMAND CENTER</div><h1 className="text-xl sm:text-2xl font-semibold">${greet}, ${({ceo:'Director',agent:'Carlos',cand:cA.name.split(' ')[0],ob:'Onboarding'})[role]} <span className="mut text-base font-normal">· ${({ceo:'Agency OS · IUL & Living Benefits',agent:'Agente al '+(meA?meA.lvl:75)+'%',cand:'Candidato',ob:'Onboarding Specialist'})[role]}</span></h1></div>
+<div className="flex flex-wrap items-center gap-2">
+<div className="seg">${['Hoy','Semana','Mes'].map(r=>html`<button key=${r} className=${'ghost '+(rng===r?'on':'')} onClick=${()=>setRng(r)}>${r==='Hoy'?'Hoy':(r==='Mes'?'Este ':'Esta ')+r}</button>`)}</div>
+<div className="seg">${[['ceo','Vista CEO'],['agent','Vista Agente'],['cand','Vista Candidato'],['ob','Vista Onboarding Specialist']].map(([r,t])=>html`<button key=${r} className=${'ghost '+(role===r?'on':'')} onClick=${()=>swRole(r)}>${t}</button>`)}</div>
+<div className="ghost flex items-center gap-2" style=${{color:'#34d399'}}><span className="w-2 h-2 rounded-full pulse" style=${{background:'#34d399'}}></span>AI Engine Active · 24/7</div>
+<button className="ghost flex gap-1 items-center" style=${{display:role==='ceo'?'':'none'}} onClick=${()=>setModal('api')}><${I} n="code" s=${14}/>API</button>
+<button className="btn" style=${{display:role==='ceo'?'':'none'}} onClick=${()=>setModal('new')}><${I} n="plus" s=${14}/>Póliza / Agente</button></div></header>
+<nav className="flex gap-1 scroll">${tabs.map(([k,t])=>html`<button key=${k} className=${'ghost whitespace-nowrap '+(tab===k?'on':'')} onClick=${()=>setTab(k)}>${t}</button>`)}</nav>
+${role==='agent'&&html`<${Banner}/>`}
+${role==='ceo'&&tab==='dash'&&html`<div className="space-y-4">
+
+<section className="card p-4 sm:p-5 fade" style=${{borderColor:'#1f4d3d'}}>
+<div className="flex items-center gap-2 mb-3"><${I} n="zap" c="text-emerald-400"/><span className="font-semibold">Morning Briefing & Ruta del Día</span><span className="ml-auto text-xs mut mono">${done}/3 completadas</span></div>
+<div className="grid md:grid-cols-5 gap-4">
+<div className="md:col-span-2 grid grid-cols-3 gap-2 content-start">${[['Leads anoche',23+extra.Clientes+extra.Reclutamiento,'#34d399'],['Citas · pólizas',7,'#60a5fa'],['Citas · reclut.',3,'#c084fc']].map(([t,v,c])=>html`<div key=${t} className="rounded-xl p-3" style=${{background:'#0a0f15',border:'1px solid #1a2330'}}><div className="mono text-2xl font-semibold" style=${{color:c}}>${v}</div><div className="text-[11px] mut leading-tight mt-1">${t}</div></div>`)}
+<div className="col-span-3 text-[11px] mut mono space-y-1 mt-1">${feed.map((m,i)=>html`<div key=${m} className="fade" style=${{opacity:1-i*.22}}>▸ ${m}</div>`)}</div></div>
+<div className="md:col-span-3 space-y-2"><div className="text-xs mut">TOP 3 PRIORIDADES</div>${tasks.map((t,i)=>html`<button key=${i} onClick=${()=>setPr(pr.map((x,j)=>j===i?!x:x))} className="w-full text-left flex gap-3 items-start rounded-xl p-3 card"><span className="mt-0.5 w-5 h-5 shrink-0 rounded-md flex items-center justify-center" style=${{border:'1px solid #2f4560',background:pr[i]?'#34d399':'transparent',color:'#04130c'}}>${pr[i]&&html`<${I} n="check" s=${13}/>`}</span><span className="text-sm" style=${{opacity:pr[i]?.45:1,textDecoration:pr[i]?'line-through':'none'}}><b className="mono mut mr-1">0${i+1}</b>${t}</span></button>`)}</div></div></section>
+
+<section className="grid grid-cols-2 lg:grid-cols-4 gap-3">${kp.map(([t,v,s,ic,c],i)=>html`<div key=${t} className="card p-4 fade" style=${{animationDelay:i*80+'ms'}}><div className="flex justify-between items-start"><span className="text-xs mut">${t}</span><span style=${{color:c}}><${I} n=${ic}/></span></div><div className="mono text-xl sm:text-2xl font-semibold mt-2" style=${{color:c}}><${N} v=${v} f=${i===3?x=>x.toFixed(1)+'%':fmt}/></div><div className="text-[11px] mut mt-1 leading-tight">${s}</div></div>`)}</section>
+
+<section className="card p-4 sm:p-5">
+<div className="flex flex-wrap items-center justify-between gap-2 mb-3"><div className="flex items-center gap-2 font-semibold"><${I} n="users"/>Sub-Agencia & Overrides automáticos</div>
+<label className="flex items-center gap-2 text-xs mut">Mi nivel de contrato<input type="number" min="50" max="145" value=${my} onChange=${e=>setMy(Math.max(0,+e.target.value||0))} className="mono" style=${{width:88}}/>%</label></div>
+<div className="scroll"><table className="w-full text-sm" style=${{minWidth:1100,tableLayout:'fixed'}}><colgroup>${[170,190,90,170,120,120,160,110].map((w,i)=>html`<col key=${i} style=${{width:w}}/>`)}</colgroup><thead><tr className="mut text-xs text-left">${['Agente','Licencia / LSW','% Agente','Mi override','Producción','Override $','Persistencia',''].map(h=>html`<th key=${h} className=${'py-2 pr-3 font-normal'+(h==='Producción'||h==='Override $'?' text-right':'')}>${h}</th>`)}</tr></thead><tbody>
+${stats.map(a=>{const[c,l]=sem(a.per);return html`<${React.Fragment} key=${a.id}><tr style=${{borderTop:'1px solid #1a2330'}}>
+<td className="py-3 pr-3 font-medium">${a.name}</td>
+<td className="pr-3 text-xs"><span style=${{color:lic(a.lic)}}>● ${a.lic}</span><span className="mut"> · </span><span style=${{color:lic(a.lsw)}}>${a.lsw}</span></td>
+<td className="mono pr-3">${a.lvl}%</td>
+<td className="mono pr-3 mut">${my}% − ${a.lvl}% = <b style=${{color:'#818cf8'}}>${a.d}%</b></td>
+<td className="mono pr-3 text-right">${fmt(a.prod)}</td>
+<td className="mono pr-3 font-semibold text-right" style=${{color:'#34d399'}}><${N} v=${a.ovr}/></td>
+<td className="pr-3"><span className="text-xs mono px-2 py-1 rounded-full" style=${{background:c+'22',color:c}}>● ${a.per}% · ${l}</span></td>
+<td><button className=${'ghost flex gap-1 items-center '+(edit===a.id?'on':'')} onClick=${()=>setEdit(edit===a.id?null:a.id)}><${I} n="sl" s=${13}/>Simular</button></td></tr>
+${edit===a.id&&html`<tr><td colSpan="8" className="pb-3"><div className="fade rounded-xl p-3 flex flex-wrap items-center gap-4" style=${{background:'#0a0f15',border:'1px dashed #2f4560'}}><span className="text-xs mut">Nivel de ${a.name.split(' ')[0]}</span><input type="range" min="50" max="100" value=${a.lvl} onChange=${e=>setAg(ag.map(x=>x.id===a.id?{...x,lvl:+e.target.value}:x))} style=${{maxWidth:260}}/><span className="mono">${a.lvl}% → override ${a.d}% → <b style=${{color:'#34d399'}}>${fmt(a.ovr)}</b> + ${fmt(a.uwO)} en UW</span></div></td></tr>`}<//>`})}
+</tbody><tfoot><tr style=${{borderTop:'1px solid #2a3a50'}} className="font-semibold"><td className="py-3" colSpan="4">Total equipo</td><td className="mono pr-3 text-right">${fmt(teamAP)}</td><td className="mono pr-3 text-right" style=${{color:'#34d399'}}>${fmt(ovr)}</td><td colSpan="2"></td></tr></tfoot></table></div></section>
+
+<section className="card p-4 sm:p-5">
+<div className="flex flex-wrap items-center justify-between gap-2 mb-4"><div className="font-semibold">Embudo de Captación In-House</div><div className="flex gap-1">${Object.keys(FUN0).map(m=>html`<button key=${m} className=${'ghost '+(mode===m?'on':'')} onClick=${()=>setMode(m)}>${m}</button>`)}</div></div>
+<div className="space-y-3">${stages.map(([t,v],i)=>{const w=Math.max(6,leads?v/leads*100:0),conv=i&&stages[i-1][1]?(v/stages[i-1][1]*100).toFixed(0)+'%':'';return html`<div key=${t}><div className="flex justify-between text-xs mb-1"><span className="mut">${t}${i===2?' · Show rate '+(cit?(show/cit*100).toFixed(0):0)+'%':''}</span><span className="mono">${v.toLocaleString()} ${conv&&html`<span className="mut">(${conv})</span>`}</span></div><div className="h-7 rounded-lg" style=${{background:'#0a0f15'}}><div className="bar h-7 rounded-lg" style=${{width:w+'%',background:mode==='Clientes'?'linear-gradient(90deg,#059669,#34d399)':'linear-gradient(90deg,#6d28d9,#c084fc)',boxShadow:'0 0 18px -4px '+(mode==='Clientes'?'#34d399':'#c084fc')}}></div></div></div>`})}</div>
+<div className="grid grid-cols-3 gap-2 mt-4">${[['Inversión Ads',fmt(spend)],['CPL',`$${cpl.toFixed(2)}`],['CPA',`$${cpa.toFixed(2)}`]].map(([t,v])=>html`<div key=${t} className="rounded-xl p-3" style=${{background:'#0a0f15',border:'1px solid #1a2330'}}><div className="text-[11px] mut">${t}</div><div className="mono text-lg font-semibold">${v}</div></div>`)}</div></section>
+</div>`}
+${tab==='crm'&&html`<${CRM} lds=${lds} ag=${ag} role=${role} meId=${ME} setStage=${setStage} onOpen=${setOpen}/>`}
+${role==='ceo'&&tab==='rr'&&html`<${RR} ag=${ag} rr=${rr} setRr=${setRr} elig=${elig} lds=${lds}/>`}
+${role==='ceo'&&tab==='fun'&&html`<${Capture} fun=${fun} setFun=${setFun} onSubmit=${capture} log=${log}/>`}
+${role==='ceo'&&tab==='db'&&html`<${DB}/>`}
+${role==='agent'&&tab==='mi'&&html`<${Mine} a=${meA} pol=${pol} lds=${lds} mx=${MAXD[rng]} onOpen=${setOpen}/>`}
+${role==='agent'&&tab==='gui'&&html`<${Scripts}/>`}
+${open&&html`<${Drawer} l=${lds.find(l=>l.id===open)} cfg=${cfg} ag=${ag} role=${role} onClose=${()=>setOpen(null)} setStage=${setStage} upd=${upd} addMsg=${addMsg}/>`}
+${role==='cand'&&tab==='path'&&html`<${Cand} c=${cA} pick=${setCid} up=${upC} cfg=${cfg}/>`}
+${(role==='ob'||role==='ceo')&&tab==='queue'&&html`<${Queue} cands=${cands} up=${upC} dispatch=${dispatch} markActive=${markActive} disp=${disp} closeDisp=${()=>setDisp(null)}/>`}
+${role==='ceo'&&tab==='comp'&&html`<${Comp} cfg=${cfg} consents=${consents}/>`}
+${role==='ceo'&&tab==='cfg'&&html`<${Cfg} cfg=${cfg} setCfg=${setCfg}/>`}
+<footer className="text-center text-[11px] mut pb-4 mono">Datos de ejemplo · estado en vivo · Supabase + Resend + Claude<${LegalLinks}/></footer>
+
+${modal==='new'&&html`<${Modal} t="Registrar" onClose=${()=>setModal(null)}>
+<div className="flex gap-1 mb-4">${[['pol','Nueva póliza'],['ag','Nuevo agente']].map(([k,t])=>html`<button key=${k} className=${'ghost '+(f.kind===k?'on':'')} onClick=${()=>setF({...f,kind:k})}>${t}</button>`)}</div>
+${f.kind==='pol'?html`<${L} t="Agente"><select value=${f.ag} onChange=${set('ag')}><option value="me">Yo (producción personal)</option>${ag.map(a=>html`<option key=${a.id} value=${a.id}>${a.name}</option>`)}</select><//>
+<${L} t="Cliente"><input value=${f.cl} onChange=${set('cl')} placeholder="Nombre del cliente"/><//>
+<${L} t="Producto"><select value=${f.pr} onChange=${set('pr')}>${PRODUCTS.map(p=>html`<option key=${p}>${p}</option>`)}</select><//>
+<${L} t="Prima anualizada (AP) USD"><input type="number" value=${f.ap} onChange=${set('ap')} placeholder="12000"/><//>
+<${L} t="Estado"><select value=${f.st} onChange=${set('st')}><option value="UW">Underwriting</option><option value="Issued">Emitida</option></select><//>`
+:html`<${L} t="Nombre"><input value=${f.name} onChange=${set('name')} placeholder="Nombre del agente"/><//><${L} t=${'% comisión del agente: '+f.lvl}><input type="range" min="50" max="100" value=${f.lvl} onChange=${set('lvl')}/><//>`}
+<button className="btn w-full justify-center mt-2" onClick=${save}>Guardar y recalcular</button><//>`}
+${modal==='api'&&html`<${Modal} t="Contratos de datos / Webhooks" onClose=${()=>setModal(null)}><pre className="mono text-[11px] whitespace-pre-wrap mut mb-3">${TS}</pre><pre className="mono text-[11px] whitespace-pre-wrap" style=${{color:'#34d399'}}>${SAMPLE}</pre><//>`}
+</div>`}
+ReactDOM.createRoot(document.getElementById('root')).render(React.createElement(App));
+</script></body></html>

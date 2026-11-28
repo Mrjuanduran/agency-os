@@ -1,0 +1,53 @@
+import 'server-only';
+import { supabaseAdmin } from './supabase/admin';
+import type { AgencySettings } from './settings';
+
+export const esc = (s: string) =>
+  s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+export const appUrl = () => (process.env.NEXT_PUBLIC_APP_URL || '').replace(/\/$/, '');
+export const unsubscribeUrl = (token: string) => `${appUrl()}/api/unsubscribe?token=${token}`;
+
+/** Pie legal CAN-SPAM: LLC + dirección + descargo + baja. Se agrega a TODO correo automatizado. */
+export function legalFooter(s: AgencySettings, token: string) {
+  const url = unsubscribeUrl(token);
+  const disclaimer = `${s.llc_name} opera como una sub-estructura independiente de distribución de seguros bajo la estructura de una FMO; no somos la aseguradora ni una de sus afiliadas. Todo producto está sujeto a aprobación (underwriting) y a los términos de la póliza.`;
+  return {
+    text: `\n\n--\n${s.llc_name}\n${s.business_address}\n${disclaimer}\nDejar de recibir correos: ${url}`,
+    html: `<hr style="border:none;border-top:1px solid #ddd;margin:24px 0"/><p style="font-size:12px;color:#666;line-height:1.5">${esc(s.llc_name)}<br/>${esc(s.business_address)}<br/>${esc(disclaimer)}<br/><a href="${url}">Unsubscribe / Dejar de recibir correos</a></p>`,
+  };
+}
+
+export async function sendLeadEmail(a: {
+  leadId: string; to: string; subject: string; body: string; token: string; settings: AgencySettings;
+}): Promise<{ sent: boolean; reason?: string; resendId?: string; fullText: string }> {
+  const sb = supabaseAdmin();
+  // Bloqueo instantáneo: nada automatizado sale si el lead se dio de baja.
+  const { data: lead } = await sb.from('leads').select('unsubscribed').eq('id', a.leadId).single();
+  if (!lead || (lead as any).unsubscribed) return { sent: false, reason: 'unsubscribed', fullText: '' };
+
+  const key = process.env.RESEND_API_KEY;
+  const from = process.env.RESEND_FROM_EMAIL;
+  const f = legalFooter(a.settings, a.token);
+  const fullText = a.body + f.text;
+  if (!key || !from) return { sent: false, reason: 'resend_not_configured', fullText };
+
+  const html = `<div style="font-family:system-ui,sans-serif;font-size:15px;line-height:1.6;color:#111">${a.body
+    .split(/\n{2,}/).map((p) => `<p>${esc(p).replace(/\n/g, '<br/>')}</p>`).join('')}${f.html}</div>`;
+
+  const res = await fetch('https://api.resend.com/emails', {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${key}`, 'content-type': 'application/json' },
+    body: JSON.stringify({
+      from, to: [a.to], subject: a.subject, html, text: fullText,
+      reply_to: a.settings.ceo_email || undefined,
+      headers: {
+        'List-Unsubscribe': `<${unsubscribeUrl(a.token)}>`,
+        'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click',
+      },
+    }),
+  });
+  if (!res.ok) return { sent: false, reason: `resend_${res.status}`, fullText };
+  const j = await res.json().catch(() => ({}));
+  return { sent: true, resendId: j.id, fullText };
+}
