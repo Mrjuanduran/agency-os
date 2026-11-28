@@ -7,6 +7,7 @@ export type AgencySettings = {
   fmo_name: string | null;
   fmo_contracting_email: string | null;
   ceo_email: string | null;
+  cal_client_event_slug: string | null;
 };
 
 /** Lee agency_settings; si falla o está vacío, usa variables de entorno. */
@@ -17,11 +18,12 @@ export async function getAgencySettings(): Promise<AgencySettings> {
     fmo_name: null,
     fmo_contracting_email: null,
     ceo_email: null,
+    cal_client_event_slug: null,
   };
   try {
     const { data } = await supabaseAdmin()
       .from('agency_settings')
-      .select('llc_name,business_address,fmo_name,fmo_contracting_email,ceo_email')
+      .select('llc_name,business_address,fmo_name,fmo_contracting_email,ceo_email,cal_client_event_slug')
       .eq('id', 1)
       .maybeSingle();
     if (!data) return fallback;

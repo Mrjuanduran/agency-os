@@ -20,6 +20,7 @@ export function legalFooter(s: AgencySettings, token: string) {
 
 export async function sendLeadEmail(a: {
   leadId: string; to: string; subject: string; body: string; token: string; settings: AgencySettings;
+  cta?: { url: string; label: string };
 }): Promise<{ sent: boolean; reason?: string; resendId?: string; fullText: string }> {
   const sb = supabaseAdmin();
   // Bloqueo instantáneo: nada automatizado sale si el lead se dio de baja.
@@ -29,11 +30,15 @@ export async function sendLeadEmail(a: {
   const key = process.env.RESEND_API_KEY;
   const from = process.env.RESEND_FROM_EMAIL;
   const f = legalFooter(a.settings, a.token);
-  const fullText = a.body + f.text;
+  const ctaText = a.cta ? `\n\n${a.cta.label}: ${a.cta.url}` : '';
+  const ctaHtml = a.cta
+    ? `<p style="margin:24px 0"><a href="${esc(a.cta.url)}" style="display:inline-block;background:#059669;color:#ffffff;padding:14px 22px;border-radius:8px;text-decoration:none;font-weight:700">${esc(a.cta.label)}</a></p>`
+    : '';
+  const fullText = a.body + ctaText + f.text;
   if (!key || !from) return { sent: false, reason: 'resend_not_configured', fullText };
 
   const html = `<div style="font-family:system-ui,sans-serif;font-size:15px;line-height:1.6;color:#111">${a.body
-    .split(/\n{2,}/).map((p) => `<p>${esc(p).replace(/\n/g, '<br/>')}</p>`).join('')}${f.html}</div>`;
+    .split(/\n{2,}/).map((p) => `<p>${esc(p).replace(/\n/g, '<br/>')}</p>`).join('')}${ctaHtml}${f.html}</div>`;
 
   const res = await fetch('https://api.resend.com/emails', {
     method: 'POST',
