@@ -1,6 +1,7 @@
 import Pipeline from '@/components/Pipeline';
 import { requireRole } from '@/lib/auth';
 import { PIPE_COLS } from '@/lib/crm';
+import { money, rangeInfo } from '@/lib/kpi';
 
 export const dynamic = 'force-dynamic';
 type SP = { v?: string; type?: string; stage?: string };
@@ -13,6 +14,32 @@ export default async function AgentHome({ searchParams }: { searchParams: Promis
   if (p.type === 'client' || p.type === 'recruitment') q = q.eq('lead_type', p.type);
   if (p.stage) q = q.eq('stage', p.stage);
   const { data: leads } = await q;
+  // Comisiones propias (RLS: solo sus pólizas; sin overrides ni finanzas globales)
+  const info = rangeInfo('mes');
+  const [{ data: me }, { data: pol }] = await Promise.all([
+    sb.from('agents').select('comp_level,persistence_rate').maybeSingle(),
+    sb.from('policies').select('annualized_premium,agent_comp_level,status,issued_at'),
+  ]);
+  const P = (pol ?? []).map((x: any) => ({ ap: Number(x.annualized_premium), al: Number(x.agent_comp_level), status: x.status, d: x.issued_at }));
+  const iss = P.filter((x: any) => x.status === 'issued' && x.d && x.d >= info.date);
+  const uwp = P.filter((x: any) => x.status === 'underwriting');
+  const kpis: [string, string][] = [
+    ['Producción (30 días)', money(iss.reduce((t: number, x: any) => t + x.ap, 0))],
+    [`Mi comisión @ ${Number(me?.comp_level ?? 0)}%`, money(iss.reduce((t: number, x: any) => t + (x.ap * x.al) / 100, 0))],
+    ['En underwriting', money(uwp.reduce((t: number, x: any) => t + (x.ap * x.al) / 100, 0))],
+    ['Mi persistencia', `${Number(me?.persistence_rate ?? 100)}%`],
+  ];
   const names = Object.fromEntries((leads ?? []).filter((l: any) => l.assigned_agent_id).map((l: any) => [l.assigned_agent_id, 'Tú']));
-  return <Pipeline leads={leads ?? []} base="/agent/leads" view={p.v === 'l' ? 'l' : 'k'} type={p.type ?? ''} stage={p.stage ?? ''} agent="" names={names} />;
+  return (
+    <div className="space-y-5">
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        {kpis.map(([t, v]) => (
+          <div key={t} className="rounded-xl border border-slate-800 bg-slate-900/60 p-4">
+            <div className="text-xs text-slate-300">{t}</div><div className="mt-2 font-mono text-2xl font-semibold text-emerald-300">{v}</div>
+          </div>
+        ))}
+      </div>
+      <Pipeline leads={leads ?? []} base="/agent/leads" view={p.v === 'l' ? 'l' : 'k'} type={p.type ?? ''} stage={p.stage ?? ''} agent="" names={names} />
+    </div>
+  );
 }
