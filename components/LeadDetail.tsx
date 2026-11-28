@@ -59,7 +59,7 @@ export default function LeadDetail({ lead, messages, base, agents, canReassign, 
                 ))}
               </div>
               {lead.lead_type === 'client' && (
-                <label className="block text-xs text-slate-300">Prima anualizada (AP) en USD, obligatoria para Póliza Emitida
+                <label className="block text-xs text-slate-300">Prima anualizada (AP) en USD. Con ella, “Aplicación Enviada” entra al pipeline de underwriting y “Póliza Emitida” (obligatoria) suma a KPIs y overrides
                   <input name="annualized_premium" type="number" min="0" step="0.01" defaultValue={Number(lead.annualized_premium) || ''} placeholder="Ej. 6000" className={`${field} mt-1.5`} />
                 </label>
               )}
