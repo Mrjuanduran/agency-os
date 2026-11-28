@@ -6,6 +6,7 @@ export default function LegalFooter() {
       <Link href="/privacy" className="underline">Privacidad</Link>
       <Link href="/terms" className="underline">Términos</Link>
       <Link href="/disclosures" className="underline">Divulgaciones</Link>
+      <Link href="/login" className="underline">Acceso del equipo</Link>
     </div>
   );
 }
