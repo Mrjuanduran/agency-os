@@ -24,7 +24,7 @@ services:
     runtime: node
     schedule: "0 5 * * *"
     buildCommand: echo "no build"
-    startCommand: curl -fsS -X POST -H "Authorization: Bearer $CRON_SECRET" "$NEXT_PUBLIC_APP_URL/api/cron/reset-daily"
+    startCommand: 'curl -fsS -X POST -H "Authorization: Bearer $CRON_SECRET" "$NEXT_PUBLIC_APP_URL/api/cron/reset-daily"'
     envVars:
       - { key: CRON_SECRET, sync: false }
       - { key: NEXT_PUBLIC_APP_URL, sync: false }
