@@ -4,6 +4,7 @@ import type { AgencySettings } from './settings';
 export type EmailCtx = {
   full_name: string;
   lead_type: 'client' | 'recruitment';
+  language?: 'en' | 'es'; // por defecto español
   state?: string | null;
   monthly_budget?: number | null;
   priority_label?: string | null;
@@ -12,7 +13,7 @@ export type EmailCtx = {
 };
 
 /** Cualquier salida de la IA con estas expresiones se descarta y se usa la plantilla fija. */
-export const FORBIDDEN = /inversi[oó]n|cuenta\s+(bancaria|de\s+ahorros?)|libre\s+de\s+riesgo|garantiz/i;
+export const FORBIDDEN = /inversi[oó]n|cuenta\s+(bancaria|de\s+ahorros?)|libre\s+de\s+riesgo|garantiz|invest|(bank|savings)\s+account|risk[\s-]*free|guarante/i;
 
 const system = (s: AgencySettings) => `Eres el asistente virtual (IA) de ${s.llc_name}, una sub-estructura independiente de distribución de seguros que opera bajo la estructura de una FMO. NO somos la aseguradora ni una de sus afiliadas.
 
@@ -30,7 +31,28 @@ REGLAS DE CUMPLIMIENTO (obligatorias):
 
 Responde SOLO con JSON válido: {"subject":"...","body":"..."} (body en texto plano).`;
 
+const ENGLISH = '\n\nIDIOMA: escribe el asunto y el cuerpo en INGLÉS (esto reemplaza la indicación de escribir en español). Las mismas reglas aplican a sus equivalentes en inglés: no uses "investment", "bank account", "savings account", "risk-free" ni "guarantee".';
+
+function fallbackEn(ctx: EmailCtx, s: AgencySettings) {
+  const first = ctx.full_name.split(' ')[0];
+  const next = ctx.agenda_button
+    ? 'Pick the day and time that work best for you with the button below.'
+    : 'Reply to this email with the day and time that work best for you.';
+  if (ctx.lead_type === 'recruitment') {
+    return {
+      subject: 'We received your team application',
+      body: `Hi ${first},\n\nThanks for your interest. We are ${s.llc_name}, an independent insurance distribution organization operating under an FMO; we are not the insurance carrier. We would be glad to walk you through the contracting process on an informational call or Zoom, with no obligation and no income promises.\n\n${next}`,
+    };
+  }
+  const interest = ctx.priority_label ? `We saw you are interested in: ${ctx.priority_label}. ` : '';
+  return {
+    subject: 'We received your protection review request',
+    body: `Hi ${first},\n\nThanks for your request. We are ${s.llc_name}, an independent insurance distribution organization; we are not the insurance carrier. ${interest}A licensed agent will explain your life insurance options on a call or Zoom. All coverage is subject to underwriting and to the terms of the policy.\n\n${next}`,
+  };
+}
+
 function fallback(ctx: EmailCtx, s: AgencySettings) {
+  if (ctx.language === 'en') return fallbackEn(ctx, s);
   const first = ctx.full_name.split(' ')[0];
   const next = ctx.agenda_button
     ? 'Elige el día y la hora que mejor te queden con el botón de abajo.'
@@ -59,7 +81,7 @@ export async function draftFirstEmail(ctx: EmailCtx, s: AgencySettings) {
       body: JSON.stringify({
         model: 'claude-sonnet-4-6',
         max_tokens: 600,
-        system: system(s),
+        system: system(s) + (ctx.language === 'en' ? ENGLISH : ''),
         messages: [{ role: 'user', content: JSON.stringify({ ...ctx, full_name: ctx.full_name.slice(0, 80) }) }],
       }),
       signal: AbortSignal.timeout(20000),
