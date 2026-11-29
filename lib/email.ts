@@ -56,3 +56,23 @@ export async function sendLeadEmail(a: {
   const j = await res.json().catch(() => ({}));
   return { sent: true, resendId: j.id, fullText };
 }
+
+/** Envío genérico por Resend (correos transaccionales con adjuntos). */
+export async function sendRaw(a: {
+  to: string | string[]; subject: string; text: string; html?: string;
+  attachments?: { filename: string; content: string }[]; replyTo?: string | null; cc?: string[];
+}): Promise<{ ok: boolean; id?: string; status?: number }> {
+  const key = process.env.RESEND_API_KEY;
+  const from = process.env.RESEND_FROM_EMAIL;
+  if (!key || !from) return { ok: false, status: 0 };
+  const res = await fetch('https://api.resend.com/emails', {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${key}`, 'content-type': 'application/json' },
+    body: JSON.stringify({
+      from, to: Array.isArray(a.to) ? a.to : [a.to], subject: a.subject, text: a.text, html: a.html,
+      attachments: a.attachments, reply_to: a.replyTo || undefined, cc: a.cc?.length ? a.cc : undefined,
+    }),
+  });
+  const j = await res.json().catch(() => ({}));
+  return { ok: res.ok, id: j.id, status: res.status };
+}

@@ -76,3 +76,29 @@ export async function draftFirstEmail(ctx: EmailCtx, s: AgencySettings) {
     return fb;
   }
 }
+
+/** Párrafo introductorio del correo de contracting a la FMO (inglés formal). Los datos van aparte, de forma determinista. */
+export async function draftContractingIntro(ctx: { candidate: string; llc: string; fmo: string | null }) {
+  const fallback = `${ctx.llc} is submitting a contracting and appointment request for the independent agent ${ctx.candidate} through ${ctx.fmo ?? 'your organization'}, for National Life Group / LSW. The supporting documents are attached and the key details are summarized below.`;
+  const key = process.env.ANTHROPIC_API_KEY;
+  if (!key) return fallback;
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-6', max_tokens: 300,
+        system: 'You write the opening paragraph of a formal insurance contracting request email, in English, 2 to 3 sentences, professional and concise. Use ONLY the facts provided: never invent dates, numbers, carriers, licenses or promises. No greeting and no signature (the system adds them). Reply ONLY with JSON: {"intro":"..."}',
+        messages: [{ role: 'user', content: JSON.stringify({ agency: ctx.llc, fmo: ctx.fmo, agent: ctx.candidate, carriers: 'National Life Group / LSW', attachments: 'state license, E&O certificate (COI), W-9' }) }],
+      }),
+      signal: AbortSignal.timeout(20000),
+    });
+    if (!res.ok) return fallback;
+    const data = await res.json();
+    const text: string = (data.content ?? []).filter((b: any) => b.type === 'text').map((b: any) => b.text).join('');
+    const intro = String(JSON.parse(text.slice(text.indexOf('{'), text.lastIndexOf('}') + 1)).intro ?? '').trim();
+    return intro && intro.length < 900 && intro.includes(ctx.candidate) ? intro : fallback;
+  } catch {
+    return fallback;
+  }
+}
