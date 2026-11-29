@@ -113,6 +113,7 @@ export async function saveSettings(f: FormData) {
     pre_licensing_url: txt(f, 'pre_licensing_url', 500) || null, qa_zoom_url: txt(f, 'qa_zoom_url', 500) || null,
     eo_partner_url: txt(f, 'eo_partner_url', 500) || null, ce_partner_url: txt(f, 'ce_partner_url', 500) || null,
     cal_client_event_slug: txt(f, 'cal_client_event_slug') || null, cal_recruit_event_slug: txt(f, 'cal_recruit_event_slug') || null,
+    class_schedule: txt(f, 'class_schedule', 1000) || null,
     ad_spend_clients: adC, ad_spend_recruit: adR, updated_at: new Date().toISOString(),
   }).eq('id', 1);
   if (error) fail('No se pudo guardar la configuración.');
