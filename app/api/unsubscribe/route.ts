@@ -29,7 +29,7 @@ async function handle(req: Request) {
     await sb.from('leads').update({ unsubscribed: true, unsubscribed_at: new Date().toISOString() }).eq('id', lead.id);
     await sb.from('messages').insert({ lead_id: lead.id, channel: 'note', sender_type: 'system', body: 'El contacto se dio de baja (Unsubscribe).' });
   }
-  return page('Baja confirmada', 'Listo: no recibirás más correos automatizados de nuestra parte.', 200, llc_name);
+  return page('Baja confirmada · Unsubscribed', 'Listo: no recibirás más correos automatizados de nuestra parte. You will not receive any more automated emails from us.', 200, llc_name);
 }
 
 export const GET = handle;
