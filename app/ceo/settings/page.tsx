@@ -51,6 +51,8 @@ export default async function Settings({ searchParams }: { searchParams: Promise
         <F name="qa_zoom_url" label="Calendario Q&A / clases (Zoom)" v={x.qa_zoom_url} ph="https://…" />
         <F name="eo_partner_url" label="Partner de E&O" v={x.eo_partner_url} ph="https://…" />
         <F name="ce_partner_url" label="Partner de Continuing Education" v={x.ce_partner_url} ph="https://…" />
+        <div className="sm:col-span-2"><label htmlFor="class_schedule" className={lab}>Horario de clases en vivo y Q&A (una línea por clase)</label>
+          <textarea id="class_schedule" name="class_schedule" rows={4} defaultValue={x.class_schedule ?? ''} className="w-full rounded-lg border border-slate-700 bg-slate-900 p-3 text-sm text-slate-100" /></div>
       </Card>
       <Card title="Inversión publicitaria mensual (USD)" sub="Se usa para calcular CPL y CPA en el Command Center.">
         <F name="ad_spend_clients" label="Clientes" v={x.ad_spend_clients} type="number" step="0.01" />
