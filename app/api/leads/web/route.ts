@@ -7,6 +7,9 @@ import { draftFirstEmail } from '@/lib/ai';
 import { sendLeadEmail } from '@/lib/email';
 import { BUDGETS } from '@/lib/funnel';
 import { buildBookingUrl } from '@/lib/booking';
+import { allowSubmission } from '@/lib/rate-limit';
+import { mergeRules, normEmail, normPhone, scoreLead } from '@/lib/scoring';
+import { hasMx } from '@/lib/emailcheck';
 import {
   BUDGET_EN, WEB_CONSENT_VERSION, WEB_EMAIL_CONSENT, WEB_PRIORITIES, WEB_SMS_CONSENT, WEB_STATUSES,
   type Kind, type Lang,
@@ -127,7 +130,28 @@ export async function POST(req: Request) {
   }
 
   const lead_type = kind === 'client' ? 'client' : 'recruitment';
+  if (!allowSubmission(clientIp(req), email)) {
+    return fail('Too many submissions. Please wait a few minutes and try again.', 'Recibimos demasiados envíos. Espera unos minutos e inténtalo de nuevo.', 429);
+  }
   const sb = supabaseAdmin();
+
+  // Calificación (mismas reglas que el formulario del sistema) + calidad del correo + duplicados
+  const { data: st0 } = await sb.from('agency_settings').select('scoring_rules').eq('id', 1).maybeSingle();
+  const mx = await hasMx(email.split('@')[1] ?? '');
+  const sc = scoreLead(
+    { budget_range: qualification.budget_range, phone, call_consent: sms, email, full_name, age: age ? Number(age) : null, mx },
+    mergeRules(st0?.scoring_rules),
+  );
+  const email_norm = normEmail(email), phone_norm = normPhone(phone);
+  const since = new Date(Date.now() - 120 * 864e5).toISOString();
+  const findDup = async (column: 'email_norm' | 'phone_norm', value: string) => {
+    const { data } = await sb.from('leads').select('id,assigned_agent_id,full_name')
+      .eq(column, value).eq('lead_type', lead_type).gte('created_at', since).order('created_at').limit(1);
+    return (data?.[0] ?? null) as { id: string; assigned_agent_id: string | null; full_name: string } | null;
+  };
+  const dup = (await findDup('email_norm', email_norm)) ?? (phone_norm ? await findDup('phone_norm', phone_norm) : null);
+  if (dup) note += ` Posible duplicado de ${dup.full_name}: conserva el mismo agente.`;
+
   const { data: cap, error } = await sb.rpc('capture_lead', {
     p: {
       funnel_id: null, lead_type, full_name, email, phone, state, age, monthly_budget,
@@ -136,6 +160,8 @@ export async function POST(req: Request) {
       ip_address: clientIp(req), user_agent: req.headers.get('user-agent')?.slice(0, 400) ?? null,
       exact_consent_text_shown: `[EMAIL] ${WEB_EMAIL_CONSENT[lang]}\n[PHONE/SMS] ${WEB_SMS_CONSENT[kind][lang]}`,
       consent_version: WEB_CONSENT_VERSION,
+      score: sc.score, score_label: sc.label, score_breakdown: sc.breakdown, premium: sc.label === 'premium',
+      email_norm, phone_norm: phone_norm ?? '', dup_of: dup?.id ?? '', dup_agent: dup?.assigned_agent_id ?? '',
     },
   });
   if (error || !cap) {
