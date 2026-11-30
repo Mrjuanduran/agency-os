@@ -4,7 +4,7 @@ import type { Role } from '@/lib/auth';
 
 const LABEL: Record<Role, string> = { ceo: 'CEO', agent: 'Agente', onboarding_specialist: 'Onboarding Specialist', candidate: 'Candidato' };
 const NAV: Record<Role, [string, string][]> = {
-  ceo: [['/ceo', 'Command Center'], ['/ceo/crm', 'CRM & Pipeline'], ['/ceo/round-robin', 'Round-Robin'], ['/ceo/onboarding', 'Onboarding'], ['/ceo/settings', 'Configuración'], ['/ceo/users', 'Equipo y accesos']],
+  ceo: [['/ceo', 'Command Center'], ['/ceo/crm', 'CRM & Pipeline'], ['/ceo/round-robin', 'Round-Robin'], ['/ceo/onboarding', 'Onboarding'], ['/ceo/ai', 'Motor IA'], ['/ceo/settings', 'Configuración'], ['/ceo/users', 'Equipo y accesos']],
   agent: [['/agent', 'Mi pipeline']],
   onboarding_specialist: [['/onboarding', 'Cola de candidatos']],
   candidate: [['/candidate', 'Mi onboarding']],
