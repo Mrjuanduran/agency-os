@@ -130,14 +130,28 @@ export async function sendLeadMessage(f: FormData) {
   if (containsSensitive(`${subject} ${body}`)) redirect(go(to, 'err', 'Parece un SSN o una tarjeta. No lo envíes por correo: esa información va solo en la e-App oficial de la aseguradora.'));
   if (!(await leadAccess(sb, id))) redirect(go(to, 'err', 'No tienes acceso a este lead.'));
   const admin = supabaseAdmin();
-  const { data: l } = await admin.from('leads').select('email,email_consent,unsubscribed,unsubscribe_token').eq('id', id).maybeSingle();
+  const { data: l } = await admin.from('leads').select('email,email_consent,unsubscribed,unsubscribe_token,qualification_data').eq('id', id).maybeSingle();
   if (!l?.email_consent) redirect(go(to, 'err', 'Este lead no autorizó recibir correos.'));
   if (l.unsubscribed) redirect(go(to, 'err', 'Este lead se dio de baja: no se le pueden enviar correos.'));
   const { data: settings } = await admin.from('agency_settings').select('*').eq('id', 1).maybeSingle();
-  const r = await sendLeadEmail({ leadId: id, to: l.email, subject, body, token: l.unsubscribe_token, settings, replyTo: profile.email });
+  const r = await sendLeadEmail({ leadId: id, to: l.email, subject, body, token: l.unsubscribe_token, settings, replyTo: profile.email, language: l.qualification_data?.language === 'en' ? 'en' : 'es' });
   if (!r.sent) redirect(go(to, 'err', 'No se pudo enviar el correo. Revisa la configuración de Resend.'));
   await admin.from('messages').insert({ lead_id: id, channel: 'email', sender_type: 'agent', subject, body: `Enviado por ${profile.full_name}\n\n${r.fullText}`, resend_message_id: r.resendId ?? null });
   redirect(go(to, 'ok', 'Correo enviado. Las respuestas llegarán a tu correo.'));
+}
+
+/** El lead contestó por correo, teléfono u otro medio: se detienen los seguimientos automáticos. */
+export async function markReplied(f: FormData) {
+  const { sb, profile } = await requireRole(['ceo', 'agent']);
+  const to = backTo(f);
+  const id = String(f.get('leadId') ?? '');
+  if (!(await leadAccess(sb, id))) redirect(go(to, 'err', 'No tienes acceso a este lead.'));
+  const admin = supabaseAdmin();
+  const { error } = await admin.from('messages').insert({ lead_id: id, channel: 'note', sender_type: 'lead', body: `El lead respondió (registrado por ${profile.full_name}). Seguimientos automáticos detenidos.` });
+  if (error) redirect(go(to, 'err', 'No se pudo registrar la respuesta.'));
+  await admin.from('leads').update({ followup_step: 3 }).eq('id', id);
+  await admin.from('ai_outbox').update({ status: 'rejected', decided_by: profile.id }).eq('lead_id', id).eq('status', 'pending');
+  redirect(go(to, 'ok', 'Respuesta registrada: ya no recibirá seguimientos automáticos.'));
 }
 
 /** Muestra el teléfono 10 minutos y deja constancia. Solo si el lead autorizó llamadas (el CEO puede verlo siempre). */
