@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { requireRole } from '@/lib/auth';
-import { RANGES, money, parseRange, rangeInfo, licenseChip, persistenceTone } from '@/lib/kpi';
+import { etToday, RANGES, money, parseRange, rangeInfo, licenseChip, persistenceTone } from '@/lib/kpi';
 import { fmtDate, TYPE_LABEL } from '@/lib/crm';
 import { updateAgentLevel } from '@/app/actions/team';
 
@@ -21,6 +21,7 @@ export default async function CommandCenter({ searchParams }: { searchParams: Pr
     sb.from('leads').select('id,full_name,lead_type,stage,created_at').order('created_at', { ascending: false }).limit(6),
   ]);
 
+  const { data: brief } = await sb.from('briefings').select('body').eq('on_date', etToday()).eq('audience', 'ceo').maybeSingle();
   const P = (pol ?? []).map((p: any) => ({ ...p, ap: Number(p.annualized_premium), al: Number(p.agent_comp_level), cl: Number(p.ceo_comp_level) }));
   const issued = (p: any) => p.status === 'issued' && p.issued_at && p.issued_at >= info.date;
   const uw = (p: any) => p.status === 'underwriting';
@@ -74,6 +75,12 @@ export default async function CommandCenter({ searchParams }: { searchParams: Pr
       {sp.ok && <p role="status" className="rounded-lg border border-emerald-900 bg-emerald-950 p-3 text-sm text-emerald-300">{sp.ok}</p>}
       {sp.err && <p role="alert" className="rounded-lg border border-red-900 bg-red-950 p-3 text-sm text-red-300">{sp.err}</p>}
 
+      {brief && (
+        <section className="rounded-xl border border-emerald-900 bg-emerald-950/30 p-4">
+          <h2 className="mb-2 text-sm font-semibold text-emerald-300">Briefing de hoy</h2>
+          <pre className="whitespace-pre-wrap font-sans text-sm leading-relaxed text-slate-200">{brief.body}</pre>
+        </section>
+      )}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {kpis.map(([t, v, sub]) => (
           <div key={t} className="rounded-xl border border-slate-800 bg-slate-900/60 p-4">
