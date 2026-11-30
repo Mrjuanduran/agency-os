@@ -1,7 +1,7 @@
 import { requireRole } from '@/lib/auth';
 import { etToday, etMidnightIso, licenseChip } from '@/lib/kpi';
 import { ago } from '@/lib/crm';
-import { toggleRotation, updateAgent } from '@/app/actions/team';
+import { togglePremium, toggleRotation, updateAgent } from '@/app/actions/team';
 
 export const dynamic = 'force-dynamic';
 const field = 'h-10 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 text-sm text-slate-100';
@@ -13,7 +13,7 @@ export default async function RoundRobin({ searchParams }: { searchParams: Promi
   const today = etToday();
   const startToday = etMidnightIso(today);
   const [{ data: ag }, { data: ls }] = await Promise.all([
-    sb.from('agents').select('id,npn,status,round_robin_active,license_state,license_expiration,comp_level,last_lead_assigned_at,created_at,profiles(full_name,email)').order('created_at'),
+    sb.from('agents').select('id,npn,status,round_robin_active,license_state,license_expiration,comp_level,premium_eligible,last_lead_assigned_at,created_at,profiles(full_name,email)').order('created_at'),
     sb.from('leads').select('assigned_agent_id,created_at').not('assigned_agent_id', 'is', null).limit(5000),
   ]);
   const agents = ag ?? [];
@@ -71,6 +71,13 @@ export default async function RoundRobin({ searchParams }: { searchParams: Promi
                 <input type="hidden" name="on" value={a.round_robin_active ? '0' : '1'} />
                 <button className={`h-10 w-full rounded-lg text-sm font-semibold ${a.round_robin_active ? 'border border-slate-600 text-slate-100 hover:bg-slate-800' : 'bg-emerald-600 text-white hover:bg-emerald-700'}`}>
                   {a.round_robin_active ? 'Pausar rotación' : 'Activar rotación'}
+                </button>
+              </form>
+              <form action={togglePremium} className="mt-2">
+                <input type="hidden" name="agentId" value={a.id} /><input type="hidden" name="returnTo" value="/ceo/round-robin" />
+                <input type="hidden" name="on" value={a.premium_eligible ? '0' : '1'} />
+                <button className={`h-10 w-full rounded-lg border text-sm ${a.premium_eligible ? 'border-amber-500 bg-amber-500/10 text-amber-300' : 'border-slate-600 text-slate-200 hover:bg-slate-800'}`}>
+                  {a.premium_eligible ? '⭐ Recibe primero los leads Premium' : 'Darle prioridad en leads Premium'}
                 </button>
               </form>
               <details className="mt-3 text-sm">
