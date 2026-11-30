@@ -36,6 +36,7 @@ async function refreshStatus(admin: any, id: string) {
   if (!c || !editable(c.status)) return;
   const next = allDone(c.step_progress) ? 'ready_for_review' : 'in_progress';
   if (next !== c.status) await admin.from('candidates').update({ status: next }).eq('id', id);
+  if (next === 'ready_for_review' && c.status !== 'ready_for_review') await event(admin, id, null, 'ready_for_review', 'Expediente completo: listo para revisión');
 }
 
 async function myCandidate() {

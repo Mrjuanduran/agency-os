@@ -3,6 +3,7 @@ import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
 import { requireRole } from '@/lib/auth';
 import { supabaseAdmin } from '@/lib/supabase/admin';
+import { DEFAULT_RULES, mergeRules, normEmail, normPhone, scoreLead } from '@/lib/scoring';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
@@ -123,4 +124,52 @@ export async function saveSettings(f: FormData) {
   }
   for (const p of ['/', '/privacy', '/terms', '/disclosures', '/login', '/ceo', '/ceo/settings']) revalidatePath(p);
   redirect(go(to, 'ok', 'Configuración guardada.'));
+}
+
+export async function togglePremium(f: FormData) {
+  await requireRole(['ceo']);
+  const to = back(f);
+  const id = txt(f, 'agentId');
+  if (!UUID.test(id)) redirect(go(to, 'err', 'Agente inválido.'));
+  const on = f.get('on') === '1';
+  const { error } = await supabaseAdmin().from('agents').update({ premium_eligible: on }).eq('id', id);
+  if (error) redirect(go(to, 'err', 'No se pudo actualizar.'));
+  redirect(go(to, 'ok', on ? 'Agente marcado para recibir los leads Premium primero.' : 'Agente ya no recibe leads Premium de forma prioritaria.'));
+}
+
+export async function saveScoring(f: FormData) {
+  await requireRole(['ceo']);
+  const to = '/ceo/settings';
+  const n = (k: string, min: number, max: number) => num(f.get(k), min, max);
+  const keys = ['phone_valid', 'call_consent', 'email_good', 'email_disposable', 'email_no_mx', 'email_typo', 'email_role', 'phone_invalid', 'name_suspicious'] as const;
+  const r: any = { ...DEFAULT_RULES, budget: { ...DEFAULT_RULES.budget }, age_bonus: { ...DEFAULT_RULES.age_bonus }, thresholds: { ...DEFAULT_RULES.thresholds } };
+  const base = n('base', 0, 100);
+  const prem = n('thr_premium', 1, 100), std = n('thr_standard', 0, 99);
+  const amin = n('age_min', 18, 90), amax = n('age_max', 18, 90), apts = n('age_points', -100, 100);
+  if (base === null || prem === null || std === null || amin === null || amax === null || apts === null || std >= prem || amin > amax) {
+    redirect(go(to, 'err', 'Revisa los valores: el umbral Premium debe ser mayor que el Estándar y el rango de edad debe tener sentido.'));
+  }
+  r.base = base; r.thresholds = { premium: prem, standard: std }; r.age_bonus = { min: amin, max: amax, points: apts };
+  for (const k of keys) { const v = n(k, -100, 100); if (v === null) redirect(go(to, 'err', 'Todos los puntos deben estar entre -100 y 100.')); r[k] = v; }
+  for (const b of Object.keys(DEFAULT_RULES.budget)) { const v = n(`b_${b}`, -100, 100); if (v === null) redirect(go(to, 'err', 'Todos los puntos deben estar entre -100 y 100.')); r.budget[b] = v; }
+  const { error } = await supabaseAdmin().from('agency_settings').update({ scoring_rules: r }).eq('id', 1);
+  if (error) redirect(go(to, 'err', 'No se pudieron guardar las reglas.'));
+  revalidatePath('/ceo/settings');
+  redirect(go(to, 'ok', 'Reglas guardadas. Se aplican a los leads nuevos; usa “Recalcular” para los existentes.'));
+}
+
+export async function rescoreAll() {
+  await requireRole(['ceo']);
+  const admin = supabaseAdmin();
+  const { data: st } = await admin.from('agency_settings').select('scoring_rules').eq('id', 1).maybeSingle();
+  const rules = mergeRules(st?.scoring_rules);
+  const { data: leads } = await admin.from('leads').select('id,full_name,email,phone,age,tcpa_consent,qualification_data').order('created_at', { ascending: false }).limit(1000);
+  let count = 0;
+  for (const l of leads ?? []) {
+    const sc = scoreLead({ budget_range: l.qualification_data?.budget_range, phone: l.phone, call_consent: !!l.tcpa_consent, email: l.email, full_name: l.full_name, age: l.age, mx: null }, rules);
+    await admin.from('leads').update({ score: sc.score, score_label: sc.label, score_breakdown: sc.breakdown, email_norm: normEmail(l.email), phone_norm: normPhone(l.phone) }).eq('id', l.id);
+    count++;
+  }
+  revalidatePath('/ceo/crm');
+  redirect(go('/ceo/settings', 'ok', `Se recalcularon ${count} leads (sin la revisión de dominio de correo).`));
 }
