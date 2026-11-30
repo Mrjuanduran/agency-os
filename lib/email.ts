@@ -8,6 +8,9 @@ export const esc = (s: string) =>
 export const appUrl = () => (process.env.NEXT_PUBLIC_APP_URL || '').replace(/\/$/, '');
 export const unsubscribeUrl = (token: string) => `${appUrl()}/api/unsubscribe?token=${token}`;
 
+/** Copia para el historial: los agentes la ven, así que se quitan los parámetros con el correo del lead o su token de baja. */
+export const forHistory = (t: string) => t.replace(/\?\S*(?:email|token)=\S*/gi, '');
+
 /** Pie legal CAN-SPAM: LLC + dirección + descargo + baja. Se agrega a TODO correo automatizado. */
 export function legalFooter(s: AgencySettings, token: string, language: 'en' | 'es' = 'es') {
   const url = unsubscribeUrl(token);
@@ -38,7 +41,8 @@ export async function sendLeadEmail(a: {
   const ctaHtml = a.cta
     ? `<p style="margin:24px 0"><a href="${esc(a.cta.url)}" style="display:inline-block;background:#059669;color:#ffffff;padding:14px 22px;border-radius:8px;text-decoration:none;font-weight:700">${esc(a.cta.label)}</a></p>`
     : '';
-  const fullText = a.body + ctaText + f.text;
+  const text = a.body + ctaText + f.text; // lo que recibe el lead
+  const fullText = forHistory(text);      // lo que se guarda en el CRM
   if (!key || !from) return { sent: false, reason: 'resend_not_configured', fullText };
 
   const html = `<div style="font-family:system-ui,sans-serif;font-size:15px;line-height:1.6;color:#111">${a.body
@@ -48,7 +52,7 @@ export async function sendLeadEmail(a: {
     method: 'POST',
     headers: { Authorization: `Bearer ${key}`, 'content-type': 'application/json' },
     body: JSON.stringify({
-      from, to: [a.to], subject: a.subject, html, text: fullText,
+      from, to: [a.to], subject: a.subject, html, text,
       reply_to: a.replyTo || a.settings.ceo_email || undefined,
       headers: {
         'List-Unsubscribe': `<${unsubscribeUrl(a.token)}>`,

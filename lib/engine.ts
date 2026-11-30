@@ -9,6 +9,9 @@ import { hasLicense, u2 } from './onboarding';
 const HOURS = [24, 72, 168]; // seguimientos a las 24 h, día 3 y día 7 desde que entró el lead
 const OPEN_STAGES = ['Nuevo', 'Calificado por IA', 'Cita Agendada', 'No Show', 'Aplicación Enviada'];
 const MAX_AI_PER_TICK = 6;
+const FOLLOW_STAGES = ['Nuevo', 'Calificado por IA'];
+// Una persona ya está atendiendo al lead: respondió, o alguien del equipo le escribió
+const HUMAN_CONTACT = 'sender_type.eq.lead,and(sender_type.eq.agent,channel.eq.email)';
 
 export function etNow(d = new Date()) {
   const parts = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', weekday: 'short', hour: 'numeric', hourCycle: 'h23' }).formatToParts(d);
@@ -29,17 +32,25 @@ async function sentToday(admin: any) {
 
 /** Envía un correo de seguimiento a un lead (auto o aprobado por una persona) y deja todo registrado. */
 export async function deliverOutbox(admin: any, s: any, item: { id?: string | null; lead_id: string; to_email: string; subject: string; body: string; meta: any }, decidedBy: string | null) {
-  const { data: lead } = await admin.from('leads').select('unsubscribe_token,followup_step').eq('id', item.lead_id).maybeSingle();
+  const { data: lead } = await admin.from('leads').select('unsubscribe_token,followup_step,stage').eq('id', item.lead_id).maybeSingle();
   const done = async (status: string, extra: Record<string, unknown> = {}) => {
     const row = { status, decided_by: decidedBy, ...extra };
     if (item.id) await admin.from('ai_outbox').update({ ...row, subject: item.subject, body: item.body }).eq('id', item.id);
     else await admin.from('ai_outbox').insert({ kind: 'followup', lead_id: item.lead_id, to_email: item.to_email, subject: item.subject, body: item.body, meta: item.meta, ...row });
   };
-  if (!lead) { await done('failed'); return { sent: false, reason: 'lead no encontrado' };
+  if (!lead) { await done('failed'); return { sent: false, reason: 'lead no encontrado' }; }
+  // Un borrador pudo quedar pendiente mientras el lead respondía o avanzaba de etapa
+  const { count: contacted, error: contactError } = await admin.from('messages').select('id', { count: 'exact', head: true }).eq('lead_id', item.lead_id).or(HUMAN_CONTACT);
+  if (contactError) return { sent: false, reason: 'no se pudo revisar el historial' };
+  if (contacted || !FOLLOW_STAGES.includes(lead.stage)) {
+    const reason = contacted ? 'ya hubo contacto con el lead' : 'el lead cambió de etapa';
+    await done('rejected', { meta: { ...item.meta, reason } });
+    return { sent: false, reason };
   }
+  const language: 'en' | 'es' = item.meta?.language === 'en' ? 'en' : 'es';
   const r = await sendLeadEmail({
-    leadId: item.lead_id, to: item.to_email, subject: item.subject, body: item.body, token: lead.unsubscribe_token, settings: s,
-    cta: item.meta?.booking_url ? { url: item.meta.booking_url, label: 'Agendar mi llamada o Zoom' } : undefined,
+    leadId: item.lead_id, to: item.to_email, subject: item.subject, body: item.body, token: lead.unsubscribe_token, settings: s, language,
+    cta: item.meta?.booking_url ? { url: item.meta.booking_url, label: language === 'en' ? 'Book my call or Zoom' : 'Agendar mi llamada o Zoom' } : undefined,
   });
   if (!r.sent) { await done(r.reason === 'unsubscribed' ? 'rejected' : 'failed', { meta: { ...item.meta, reason: r.reason } }); return { sent: false, reason: r.reason }; }
   await admin.from('messages').insert({ lead_id: item.lead_id, channel: 'email', sender_type: 'ai', subject: item.subject, body: r.fullText, resend_message_id: r.resendId ?? null });
@@ -92,23 +103,35 @@ async function jobFollowups(admin: any, s: any) {
   const out = { drafted: 0, sent: 0, queued: 0, stopped: 0, limit_reached: remaining <= 0 };
   if (remaining <= 0) return out;
   const since = new Date(Date.now() - 14 * 864e5).toISOString();
-  const { data: cand } = await admin.from('leads')
-    .select('id,full_name,email,lead_type,is_licensed,qualification_data,followup_step,last_followup_at,created_at')
-    .eq('unsubscribed', false).eq('email_consent', true).in('stage', ['Nuevo', 'Calificado por IA'])
-    .lt('followup_step', 3).gte('created_at', since).order('created_at').limit(40);
-  for (const l of cand ?? []) {
-    if (out.drafted >= MAX_AI_PER_TICK || remaining <= 0) break;
+  const dayAgo = new Date(Date.now() - 24 * 3600e3).toISOString();
+  const [leadsRes, blockedRes, humanRes] = await Promise.all([
+    admin.from('leads').select('id,full_name,email,lead_type,is_licensed,qualification_data,followup_step,last_followup_at,created_at')
+      .eq('unsubscribed', false).eq('email_consent', true).in('stage', FOLLOW_STAGES)
+      .lt('followup_step', 3).gte('created_at', since).order('created_at').limit(500),
+    // con un borrador pendiente, o un envío fallido en las últimas 24 h: no se genera otro
+    admin.from('ai_outbox').select('lead_id').or(`status.eq.pending,and(status.eq.failed,created_at.gte.${dayAgo})`).limit(1000),
+    admin.from('messages').select('lead_id').or(HUMAN_CONTACT).gte('created_at', since).order('created_at', { ascending: false }).limit(1000),
+  ]);
+  // Si no se puede revisar el historial, no se envía nada
+  const failed = leadsRes.error ?? blockedRes.error ?? humanRes.error;
+  if (failed) throw new Error(failed.message);
+  const blocked = new Set((blockedRes.data ?? []).map((x: any) => x.lead_id));
+  const human = new Set((humanRes.data ?? []).map((x: any) => x.lead_id));
+  for (const l of leadsRes.data ?? []) {
+    if (human.has(l.id)) { await admin.from('leads').update({ followup_step: 3 }).eq('id', l.id); out.stopped++; continue; }
+    if (out.drafted >= MAX_AI_PER_TICK || remaining <= 0) continue;
+    if (blocked.has(l.id)) continue;
     const step = l.followup_step as number;
     if (Date.now() < new Date(l.created_at).getTime() + HOURS[step] * 3600e3) continue;
     if (l.last_followup_at && Date.now() - new Date(l.last_followup_at).getTime() < 20 * 3600e3) continue;
-    const { count: replies } = await admin.from('messages').select('id', { count: 'exact', head: true }).eq('lead_id', l.id).eq('sender_type', 'lead');
-    if (replies) { await admin.from('leads').update({ followup_step: 3 }).eq('id', l.id); out.stopped++; continue; }
-    const { count: pending } = await admin.from('ai_outbox').select('id', { count: 'exact', head: true }).eq('lead_id', l.id).eq('status', 'pending');
-    if (pending) continue;
     const bookingUrl = buildBookingUrl(l.lead_type === 'recruitment' ? s.cal_recruit_event_slug : s.cal_client_event_slug, { name: l.full_name, email: l.email });
-    const draft = await draftFollowup({ full_name: l.full_name, lead_type: l.lead_type, step, priority_label: l.qualification_data?.priority_label ?? null, is_licensed: !!l.is_licensed, agenda_button: !!bookingUrl }, s);
+    const q = l.qualification_data ?? {};
+    const language: 'en' | 'es' = q.language === 'en' ? 'en' : 'es';
+    // En los leads de la página, "priority" guarda el texto en inglés y "priority_label" el texto en español
+    const priority_label: string | null = language === 'en' ? q.priority ?? null : q.priority_label ?? null;
+    const draft = await draftFollowup({ full_name: l.full_name, lead_type: l.lead_type, step, language, priority_label, is_licensed: !!l.is_licensed, agenda_button: !!bookingUrl }, s);
     out.drafted++;
-    const item = { lead_id: l.id, to_email: l.email, subject: draft.subject, body: draft.body, meta: { step, ai: draft.ai, booking_url: bookingUrl } };
+    const item = { lead_id: l.id, to_email: l.email, subject: draft.subject, body: draft.body, meta: { step, ai: draft.ai, booking_url: bookingUrl, language } };
     if (s.ai_mode === 'auto') {
       const r = await deliverOutbox(admin, s, { ...item, id: null }, null);
       if (r.sent) { out.sent++; remaining--; }
