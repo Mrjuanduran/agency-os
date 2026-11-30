@@ -9,18 +9,22 @@ export const appUrl = () => (process.env.NEXT_PUBLIC_APP_URL || '').replace(/\/$
 export const unsubscribeUrl = (token: string) => `${appUrl()}/api/unsubscribe?token=${token}`;
 
 /** Pie legal CAN-SPAM: LLC + dirección + descargo + baja. Se agrega a TODO correo automatizado. */
-export function legalFooter(s: AgencySettings, token: string) {
+export function legalFooter(s: AgencySettings, token: string, language: 'en' | 'es' = 'es') {
   const url = unsubscribeUrl(token);
-  const disclaimer = `${s.llc_name} opera como una sub-estructura independiente de distribución de seguros bajo la estructura de una FMO; no somos la aseguradora ni una de sus afiliadas. Todo producto está sujeto a aprobación (underwriting) y a los términos de la póliza.`;
+  const en = language === 'en';
+  const disclaimer = en
+    ? `${s.llc_name} operates as an independent insurance distribution organization under an FMO; we are not the insurance carrier or one of its affiliates. All products are subject to underwriting approval and to the terms of the policy.`
+    : `${s.llc_name} opera como una sub-estructura independiente de distribución de seguros bajo la estructura de una FMO; no somos la aseguradora ni una de sus afiliadas. Todo producto está sujeto a aprobación (underwriting) y a los términos de la póliza.`;
   return {
-    text: `\n\n--\n${s.llc_name}\n${s.business_address}\n${disclaimer}\nDejar de recibir correos: ${url}`,
-    html: `<hr style="border:none;border-top:1px solid #ddd;margin:24px 0"/><p style="font-size:12px;color:#666;line-height:1.5">${esc(s.llc_name)}<br/>${esc(s.business_address)}<br/>${esc(disclaimer)}<br/><a href="${url}">Unsubscribe / Dejar de recibir correos</a></p>`,
+    text: `\n\n--\n${s.llc_name}\n${s.business_address}\n${disclaimer}\n${en ? 'Unsubscribe' : 'Dejar de recibir correos'}: ${url}`,
+    html: `<hr style="border:none;border-top:1px solid #ddd;margin:24px 0"/><p style="font-size:12px;color:#666;line-height:1.5">${esc(s.llc_name)}<br/>${esc(s.business_address)}<br/>${esc(disclaimer)}<br/><a href="${url}">${en ? 'Unsubscribe' : 'Unsubscribe / Dejar de recibir correos'}</a></p>`,
   };
 }
 
 export async function sendLeadEmail(a: {
   leadId: string; to: string; subject: string; body: string; token: string; settings: AgencySettings;
   cta?: { url: string; label: string }; replyTo?: string | null;
+  language?: 'en' | 'es';
 }): Promise<{ sent: boolean; reason?: string; resendId?: string; fullText: string }> {
   const sb = supabaseAdmin();
   // Bloqueo instantáneo: nada automatizado sale si el lead se dio de baja.
@@ -29,7 +33,7 @@ export async function sendLeadEmail(a: {
 
   const key = process.env.RESEND_API_KEY;
   const from = process.env.RESEND_FROM_EMAIL;
-  const f = legalFooter(a.settings, a.token);
+  const f = legalFooter(a.settings, a.token, a.language);
   const ctaText = a.cta ? `\n\n${a.cta.label}: ${a.cta.url}` : '';
   const ctaHtml = a.cta
     ? `<p style="margin:24px 0"><a href="${esc(a.cta.url)}" style="display:inline-block;background:#059669;color:#ffffff;padding:14px 22px;border-radius:8px;text-decoration:none;font-weight:700">${esc(a.cta.label)}</a></p>`
