@@ -58,7 +58,7 @@ async function jobSpeed(admin: any, s: any) {
   for (const l of fresh ?? []) {
     const q = l.qualification_data ?? {};
     const agentEmail = l.agents?.profiles?.email as string | undefined;
-    const lines = `Nombre: ${l.full_name}\nTipo: ${l.lead_type === 'client' ? 'Cliente IUL / LB' : 'Reclutamiento'}\nInterés: ${q.priority_label ?? '—'}\nPresupuesto: ${q.budget_label ?? '—'}\nTeléfono: ${l.phone ?? '—'}`;
+    const lines = `Nombre: ${l.full_name}\nTipo: ${l.lead_type === 'client' ? 'Cliente IUL / LB' : 'Reclutamiento'}\nInterés: ${q.priority_label ?? '—'}\nPresupuesto: ${q.budget_label ?? '—'}\nContacto: abre el lead en el CRM (los datos de contacto no se envían por correo)`;
     if (l.assigned_agent_id && agentEmail) {
       const url = `${appUrl()}/agent/leads/${l.id}`;
       const body = `Tienes un lead nuevo asignado. Contáctalo cuanto antes.\n\n${lines}${sig(s)}`;

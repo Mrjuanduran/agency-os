@@ -1,7 +1,6 @@
 export const STAGES = ['Nuevo', 'Calificado por IA', 'Cita Agendada', 'No Show', 'Aplicación Enviada', 'Póliza Emitida'] as const;
 export type Stage = (typeof STAGES)[number];
 
-// Clases completas (Tailwind las detecta porque lib/ está en tailwind.config.ts)
 export const STAGE_DOT: Record<string, string> = {
   'Nuevo': 'bg-slate-400', 'Calificado por IA': 'bg-sky-400', 'Cita Agendada': 'bg-violet-400',
   'No Show': 'bg-red-400', 'Aplicación Enviada': 'bg-amber-400', 'Póliza Emitida': 'bg-emerald-400',
@@ -11,9 +10,12 @@ export const STAGE_TEXT: Record<string, string> = {
   'No Show': 'text-red-300', 'Aplicación Enviada': 'text-amber-300', 'Póliza Emitida': 'text-emerald-300',
 };
 export const TYPE_LABEL: Record<string, string> = { client: 'Cliente IUL / LB', recruitment: 'Reclutamiento' };
+export const SCORE_LABEL: Record<string, string> = { premium: 'Premium', standard: 'Estándar', basic: 'Básico' };
+export const SCORE_TONE: Record<string, string> = { premium: 'bg-amber-400/15 text-amber-300', standard: 'bg-sky-400/15 text-sky-300', basic: 'bg-slate-500/20 text-slate-300' };
 
-export const PIPE_COLS = 'id,full_name,email,state,age,monthly_budget,lead_type,stage,assigned_agent_id,created_at,unsubscribed,qualification_data';
-export const LEAD_COLS = PIPE_COLS + ',phone,annualized_premium,email_consent,tcpa_consent';
+// Columnas SIN datos de contacto: el correo, el teléfono y el token de baja nunca se leen con la sesión del usuario.
+export const PIPE_COLS = 'id,full_name,state,age,monthly_budget,lead_type,stage,assigned_agent_id,created_at,unsubscribed,qualification_data,annualized_premium,score,score_label,dup_of,assigned_at';
+export const LEAD_COLS = PIPE_COLS + ',email_consent,tcpa_consent,score_breakdown';
 
 export function ago(iso: string) {
   const m = Math.floor((Date.now() - new Date(iso).getTime()) / 60000);
@@ -23,6 +25,5 @@ export function ago(iso: string) {
   if (h < 24) return `hace ${h} h`;
   return `hace ${Math.floor(h / 24)} d`;
 }
-
 export const fmtDate = (iso: string) =>
   new Date(iso).toLocaleString('es-US', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'America/New_York' });
