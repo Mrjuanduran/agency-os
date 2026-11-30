@@ -10,6 +10,7 @@ import { BUDGETS, PRIORITIES } from '@/lib/funnel';
 import { buildBookingUrl } from '@/lib/booking';
 import { mergeRules, normEmail, normPhone, scoreLead } from '@/lib/scoring';
 import { hasMx } from '@/lib/emailcheck';
+import { allowSubmission } from '@/lib/rate-limit';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -48,6 +49,8 @@ export async function POST(req: Request) {
   const ageNum = b.age === undefined || b.age === null || String(b.age).trim() === '' ? null : Number(b.age);
   if (ageNum !== null && (!Number.isInteger(ageNum) || ageNum < 18 || ageNum > 90)) return bad('Indica una edad válida (18 años o más).');
   if (b.consent_version !== CONSENT_VERSION) return bad('El texto de consentimiento cambió. Recarga la página e inténtalo de nuevo.');
+
+  if (!allowSubmission(clientIp(req), email)) return bad('Recibimos demasiados envíos. Espera unos minutos e inténtalo de nuevo.', 429);
 
   const sb = supabaseAdmin();
   let funnel_id: string | null = null;
