@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { STAGES, STAGE_DOT, TYPE_LABEL, fmtDate } from '@/lib/crm';
-import { addNote, changeStage, reassignLead, revealPhone, sendLeadMessage } from '@/app/actions/crm';
+import { addNote, changeStage, markReplied, reassignLead, revealPhone, sendLeadMessage } from '@/app/actions/crm';
 import ScoreBadge from './ScoreBadge';
 import CopyButton from './CopyButton';
 
@@ -18,9 +18,11 @@ export default function LeadDetail({ lead, messages, base, agents, canReassign, 
 }) {
   const returnTo = `${base}/${lead.id}`;
   const q = lead.qualification_data ?? {};
+  const en = q.language === 'en';
+  const first = lead.full_name.split(' ')[0];
   const rows: [string, string][] = [
     ['Estado', lead.state || '—'], ['Edad', lead.age ? String(lead.age) : '—'], ['Interés', q.priority_label || '—'],
-    ['Presupuesto', q.budget_label || '—'], ['Creado (ET)', fmtDate(lead.created_at)],
+    ['Presupuesto', q.budget_label || '—'], ['Idioma', en ? 'Inglés' : 'Español'], ['Creado (ET)', fmtDate(lead.created_at)],
   ];
   const canMail = lead.email_consent && !lead.unsubscribed;
   const breakdown: { label: string; points: number }[] = lead.score_breakdown ?? [];
@@ -116,8 +118,8 @@ export default function LeadDetail({ lead, messages, base, agents, canReassign, 
             {canMail ? (
               <form action={sendLeadMessage} className="space-y-2">
                 <input type="hidden" name="leadId" value={lead.id} /><input type="hidden" name="returnTo" value={returnTo} />
-                <input name="subject" required maxLength={150} defaultValue={`Seguimiento de tu consulta, ${lead.full_name.split(' ')[0]}`} className={field} aria-label="Asunto" />
-                <textarea name="body" required rows={6} maxLength={4000} defaultValue={`Hola ${lead.full_name.split(' ')[0]},\n\n`} className="w-full rounded-lg border border-slate-700 bg-slate-900 p-3 text-sm text-slate-100" aria-label="Mensaje" />
+                <input name="subject" required maxLength={150} defaultValue={en ? `Following up on your request, ${first}` : `Seguimiento de tu consulta, ${first}`} className={field} aria-label="Asunto" />
+                <textarea name="body" required rows={6} maxLength={4000} defaultValue={en ? `Hi ${first},\n\n` : `Hola ${first},\n\n`} className="w-full rounded-lg border border-slate-700 bg-slate-900 p-3 text-sm text-slate-100" aria-label="Mensaje" />
                 <p className="text-[11px] text-slate-400">Sale desde la agencia con el pie legal y el enlace de baja. Las respuestas llegan a tu correo. No incluyas SSN, tarjetas ni datos médicos.</p>
                 <button className={btn}>Enviar correo</button>
               </form>
@@ -139,6 +141,11 @@ export default function LeadDetail({ lead, messages, base, agents, canReassign, 
               })}
               {!messages.length && <p className="text-sm text-slate-400">Sin mensajes todavía.</p>}
             </div>
+            <form action={markReplied} className="mb-4 flex flex-wrap items-center gap-2">
+              <input type="hidden" name="leadId" value={lead.id} /><input type="hidden" name="returnTo" value={returnTo} />
+              <button className="h-9 rounded-md border border-slate-600 px-3 text-xs text-slate-100 hover:bg-slate-800">El lead respondió</button>
+              <span className="text-[11px] text-slate-400">detiene los seguimientos automáticos</span>
+            </form>
             <form action={addNote} className="space-y-2">
               <input type="hidden" name="leadId" value={lead.id} /><input type="hidden" name="returnTo" value={returnTo} />
               <textarea name="body" required rows={3} maxLength={2000} placeholder="Nota interna (no incluyas SSN, tarjetas ni datos médicos)" className="w-full rounded-lg border border-slate-700 bg-slate-900 p-3 text-sm text-slate-100 placeholder:text-slate-400" />
