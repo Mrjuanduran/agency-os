@@ -1,4 +1,5 @@
 import { requireRole } from '@/lib/auth';
+import { supabaseAdmin } from '@/lib/supabase/admin';
 import Agreement from '@/components/Agreement';
 import { etToday } from '@/lib/kpi';
 import { STATUS_LABEL, STATUS_TONE, hasLicense, u2 } from '@/lib/onboarding';
@@ -38,7 +39,10 @@ export default async function CandidatePage({ searchParams }: { searchParams: Pr
   const sp = await searchParams;
   const [{ data: c }, { data: s }] = await Promise.all([
     sb.from('candidates').select('*').eq('profile_id', user.id).maybeSingle(),
-    sb.from('agency_settings').select('*').eq('id', 1).maybeSingle(),
+    // Solo las columnas que el candidato necesita (sin tu nivel de comisión, gasto ni reglas)
+    supabaseAdmin().from('agency_settings')
+      .select('llc_name,contract_version,commission_tiers,default_agent_comp_level,class_schedule,pre_licensing_url,qa_zoom_url,eo_partner_url,ce_partner_url')
+      .eq('id', 1).maybeSingle(),
   ]);
   const banners = (
     <>
