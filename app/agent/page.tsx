@@ -4,15 +4,16 @@ import { PIPE_COLS } from '@/lib/crm';
 import { etToday, money, rangeInfo } from '@/lib/kpi';
 
 export const dynamic = 'force-dynamic';
-type SP = { v?: string; type?: string; stage?: string };
+type SP = { v?: string; type?: string; stage?: string; label?: string };
 
 export default async function AgentHome({ searchParams }: { searchParams: Promise<SP> }) {
   const { sb } = await requireRole(['agent']);
   const p = await searchParams;
   // RLS: el agente solo recibe los leads que tiene asignados
-  let q = sb.from('leads').select(PIPE_COLS).order('created_at', { ascending: false }).limit(300);
+  let q = sb.from('leads').select(PIPE_COLS).order('score', { ascending: false, nullsFirst: false }).order('created_at', { ascending: false }).limit(300);
   if (p.type === 'client' || p.type === 'recruitment') q = q.eq('lead_type', p.type);
   if (p.stage) q = q.eq('stage', p.stage);
+  if (p.label === 'premium' || p.label === 'standard' || p.label === 'basic') q = q.eq('score_label', p.label);
   const { data: leads } = await q;
   // Comisiones propias (RLS: solo sus pólizas; sin overrides ni finanzas globales)
   const info = rangeInfo('mes');
@@ -46,7 +47,7 @@ export default async function AgentHome({ searchParams }: { searchParams: Promis
           </div>
         ))}
       </div>
-      <Pipeline leads={leads ?? []} base="/agent/leads" view={p.v === 'l' ? 'l' : 'k'} type={p.type ?? ''} stage={p.stage ?? ''} agent="" names={names} />
+      <Pipeline leads={leads ?? []} base="/agent/leads" view={p.v === 'l' ? 'l' : 'k'} type={p.type ?? ''} stage={p.stage ?? ''} agent="" label={p.label ?? ''} names={names} />
     </div>
   );
 }
