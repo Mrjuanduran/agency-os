@@ -18,3 +18,46 @@ body { background: #06080c; color: #f8fafc; }
   border: solid #fff; border-width: 0 3px 3px 0; transform: rotate(45deg) translate(-1px, -1px);
 }
 .cb:focus-visible { outline: 3px solid #6ee7b7; outline-offset: 2px; }
+
+/* ---------- Portal: modo oscuro (por defecto) y claro ---------- */
+.portal{background:#06080c;color:#f8fafc}
+.portal[data-theme='light']{background:#f1f5f9;color:#0f172a}
+.portal[data-theme='light'] .bg-amber-950{background-color:#fffbeb}
+.portal[data-theme='light'] .bg-emerald-950{background-color:#ecfdf5}
+.portal[data-theme='light'] .bg-emerald-950\/30{background-color:#ecfdf5}
+.portal[data-theme='light'] .bg-red-950{background-color:#fef2f2}
+.portal[data-theme='light'] .bg-sky-500\/10{background-color:rgba(14,165,233,.08)}
+.portal[data-theme='light'] .bg-slate-500\/20{background-color:#e2e8f0}
+.portal[data-theme='light'] .bg-slate-700\/60{background-color:#e2e8f0}
+.portal[data-theme='light'] .bg-slate-800{background-color:#e2e8f0}
+.portal[data-theme='light'] .bg-slate-800\/60{background-color:#e2e8f0}
+.portal[data-theme='light'] .bg-slate-900{background-color:#ffffff}
+.portal[data-theme='light'] .bg-slate-900\/60{background-color:#ffffff}
+.portal[data-theme='light'] .bg-slate-950{background-color:#f8fafc}
+.portal[data-theme='light'] .bg-slate-950\/60{background-color:#f1f5f9}
+.portal[data-theme='light'] .bg-slate-950\/90{background-color:rgba(255,255,255,.92)}
+.portal[data-theme='light'] .border-amber-700{border-color:#fcd34d}
+.portal[data-theme='light'] .border-emerald-900{border-color:#a7f3d0}
+.portal[data-theme='light'] .border-red-900{border-color:#fecaca}
+.portal[data-theme='light'] .border-slate-600{border-color:#94a3b8}
+.portal[data-theme='light'] .border-slate-700{border-color:#cbd5e1}
+.portal[data-theme='light'] .border-slate-800{border-color:#e2e8f0}
+.portal[data-theme='light'] .hover\:bg-slate-800:hover{background-color:#e2e8f0}
+.portal[data-theme='light'] .hover\:text-slate-200:hover{color:#1e293b}
+.portal[data-theme='light'] .placeholder\:text-slate-400::placeholder{color:#475569}
+.portal[data-theme='light'] .text-amber-200{color:#92400e}
+.portal[data-theme='light'] .text-amber-300{color:#b45309}
+.portal[data-theme='light'] .text-emerald-300{color:#047857}
+.portal[data-theme='light'] .text-red-200{color:#991b1b}
+.portal[data-theme='light'] .text-red-300{color:#b91c1c}
+.portal[data-theme='light'] .text-sky-300{color:#0369a1}
+.portal[data-theme='light'] .text-slate-100{color:#0f172a}
+.portal[data-theme='light'] .text-slate-200{color:#1e293b}
+.portal[data-theme='light'] .text-slate-300{color:#334155}
+.portal[data-theme='light'] .text-slate-400{color:#475569}
+.portal[data-theme='light'] .text-slate-500{color:#64748b}
+.portal[data-theme='light'] .text-violet-300{color:#6d28d9}
+.portal[data-theme='light'] .toast{background:#0f172a!important;border-color:#34d399!important}
+.portal[data-theme='light'] .toast *{color:#f8fafc!important}
+.portal[data-theme='light'] input,.portal[data-theme='light'] select,.portal[data-theme='light'] textarea{color-scheme:light}
+.portal[data-theme='light'] .text-slate-400{color:#475569}
