@@ -1,3 +1,4 @@
+import Brand from '@/components/Brand';
 import CaptureForm from '@/components/CaptureForm';
 import LegalFooter from '@/components/LegalFooter';
 import { getAgencySettings } from '@/lib/settings';
@@ -16,23 +17,28 @@ export default async function Home() {
   } catch { /* usa los textos por defecto */ }
 
   return (
-    <main className="mx-auto max-w-md px-5 py-9">
-      <p className="mb-3 text-[11px] font-semibold uppercase tracking-[0.14em] text-[#6ee7b7]">
-        Protección familiar · Sub-estructura independiente
-      </p>
-      <h1 className="mb-3 text-[28px] font-bold leading-tight text-[#f8fafc]">{headline}</h1>
-      <p className="mb-5 text-base leading-relaxed text-[#cbd5e1]">
-        Un agente licenciado te explicará las opciones en una llamada o Zoom, sin compromiso.
-      </p>
-      <ol className="mb-7 grid grid-cols-3 gap-2 text-center text-xs text-[#cbd5e1]">
-        {['Completa el formulario (1 min)', 'Agenda tu llamada o Zoom', 'Revisa tus opciones con un agente'].map((t, i) => (
-          <li key={t} className="rounded-lg border border-[#334155] bg-[#0f172a] px-2 py-2.5">
-            <span className="mb-1 block text-sm font-bold text-[#6ee7b7]">{i + 1}</span>{t}
-          </li>
-        ))}
-      </ol>
-      <CaptureForm funnelSlug={SLUG} cta={cta} />
-      <p className="mt-6 text-center text-xs leading-relaxed text-[#94a3b8]">
+    <main className="mx-auto max-w-6xl px-5 pb-12">
+      <header className="border-b border-slate-800 py-5"><Brand /></header>
+      <div className="grid items-start gap-10 pt-9 lg:grid-cols-[minmax(0,1fr)_minmax(0,28rem)] lg:gap-16 lg:pt-14">
+        <div>
+          <h1 className="text-balance font-display text-4xl font-black uppercase leading-[0.96] tracking-[-0.04em] sm:text-5xl lg:text-6xl">{headline}</h1>
+          <p className="mt-5 max-w-md text-base leading-relaxed text-slate-300">
+            Un agente licenciado te explicará las opciones en una llamada o Zoom, sin compromiso.
+          </p>
+          <ol className="mt-8 border-t-[3px] border-slate-100">
+            {['Completa el formulario (1 min)', 'Agenda tu llamada o Zoom', 'Revisa tus opciones con un agente'].map((t, i) => (
+              <li key={t} className="flex items-baseline gap-4 border-b border-slate-800 py-4">
+                <span className="font-display text-2xl font-black italic text-accent">{i + 1}</span>
+                <span className="font-display text-lg font-extrabold tracking-tight">{t}</span>
+              </li>
+            ))}
+          </ol>
+        </div>
+        <div className="border-t-[3px] border-gold bg-slate-900 p-5 sm:p-6">
+          <CaptureForm funnelSlug={SLUG} cta={cta} />
+        </div>
+      </div>
+      <p className="mt-10 max-w-2xl text-xs leading-relaxed text-slate-400">
         {s.llc_name} es una sub-estructura independiente de distribución de seguros; no es la aseguradora.
         Todo producto está sujeto a underwriting y a los términos de la póliza.
       </p>
