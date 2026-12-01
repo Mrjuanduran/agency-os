@@ -10,11 +10,11 @@ function F({ name, label, v, type = 'text', ph, hint, step }: { name: string; la
   return (
     <div><label htmlFor={name} className={lab}>{label}</label>
       <input id={name} name={name} type={type} step={step} defaultValue={v ?? ''} placeholder={ph} className={field} />
-      {hint && <p className="mt-1 text-[11px] text-slate-400">{hint}</p>}</div>
+      {hint && <p className="mt-1 text-xs text-slate-400">{hint}</p>}</div>
   );
 }
 const Card = ({ title, sub, children }: { title: string; sub?: string; children: React.ReactNode }) => (
-  <section className="rounded-xl border border-slate-800 bg-slate-900/60 p-4 sm:p-5">
+  <section className="rounded-xl border border-slate-800 bg-slate-900 p-4 sm:p-5">
     <h2 className="text-sm font-semibold">{title}</h2>{sub && <p className="mb-3 mt-1 text-xs text-slate-400">{sub}</p>}
     <div className="mt-3 grid gap-4 sm:grid-cols-2">{children}</div>
   </section>
@@ -29,7 +29,7 @@ export default async function Settings({ searchParams }: { searchParams: Promise
   return (
     <div className="max-w-4xl space-y-5">
     <form action={saveSettings} className="space-y-5">
-      <div><h1 className="text-xl font-semibold">Configuración</h1><p className="mt-1 text-sm text-slate-300">Estos datos alimentan las páginas legales, el pie de los correos, el portal de candidatos y los cálculos de comisiones.</p></div>
+      <div><h1 className="title">Configuración</h1><p className="mt-1 text-sm text-slate-300">Estos datos alimentan las páginas legales, el pie de los correos, el portal de candidatos y los cálculos de comisiones.</p></div>
       {sp.ok && <p role="status" className="rounded-lg border border-emerald-900 bg-emerald-950 p-3 text-sm text-emerald-300">{sp.ok}</p>}
       {sp.err && <p role="alert" className="rounded-lg border border-red-900 bg-red-950 p-3 text-sm text-red-300">{sp.err}</p>}
 
@@ -57,13 +57,13 @@ export default async function Settings({ searchParams }: { searchParams: Promise
         <div className="sm:col-span-2"><label htmlFor="class_schedule" className={lab}>Horario de clases en vivo y Q&A (una línea por clase)</label>
           <textarea id="class_schedule" name="class_schedule" rows={4} defaultValue={x.class_schedule ?? ''} className="w-full rounded-lg border border-slate-700 bg-slate-900 p-3 text-sm text-slate-100" /></div>
       </Card>
-      <Card title="Inversión publicitaria mensual (USD)" sub="Se usa para calcular CPL y CPA en el Command Center.">
+      <Card title="Inversión publicitaria mensual (USD)" sub="Se usa para calcular CPL y CPA en el Resumen.">
         <F name="ad_spend_clients" label="Clientes" v={x.ad_spend_clients} type="number" step="0.01" />
         <F name="ad_spend_recruit" label="Reclutamiento" v={x.ad_spend_recruit} type="number" step="0.01" />
       </Card>
-      <button className="h-11 rounded-lg border border-emerald-500 bg-emerald-600 px-6 text-sm font-bold text-white hover:bg-emerald-700">Guardar configuración</button>
+      <button className="btn-gold h-11 px-6">Guardar configuración</button>
     </form>
-    <section className="rounded-xl border border-slate-800 bg-slate-900/60 p-4 sm:p-5">
+    <section className="rounded-xl border border-slate-800 bg-slate-900 p-4 sm:p-5">
       <h2 className="text-sm font-semibold">Calificación de leads (scoring)</h2>
       <p className="mb-3 mt-1 text-xs text-slate-400">Puntaje de 0 a 100 con estas reglas. Premium y Estándar se definen por los umbrales; el resto es Básico. El correo se valida gratis comprobando que su dominio reciba mensajes.</p>
       <form action={saveScoring} className="space-y-4">
@@ -90,7 +90,7 @@ export default async function Settings({ searchParams }: { searchParams: Promise
           <label className="text-xs text-slate-300">Puntaje mínimo Premium<input name="thr_premium" type="number" step="1" defaultValue={rules.thresholds.premium} className={`${field} mt-1.5`} /></label>
           <label className="text-xs text-slate-300">Puntaje mínimo Estándar<input name="thr_standard" type="number" step="1" defaultValue={rules.thresholds.standard} className={`${field} mt-1.5`} /></label>
         </div>
-        <button className="h-10 rounded-lg border border-emerald-500 bg-emerald-600 px-5 text-sm font-semibold text-white hover:bg-emerald-700">Guardar reglas</button>
+        <button className="btn-gold h-10 px-5">Guardar reglas</button>
       </form>
       <form action={rescoreAll} className="mt-3 border-t border-slate-800 pt-3">
         <button className="h-10 rounded-lg border border-slate-600 px-4 text-sm text-slate-100 hover:bg-slate-800">Recalcular puntajes de los leads existentes</button>
