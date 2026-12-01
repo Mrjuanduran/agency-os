@@ -48,5 +48,12 @@ export async function GET(req: Request) {
       title: 'Expediente listo para revisión', body: e.candidates?.profiles?.full_name ?? 'Candidato',
     });
   }
+  if (role === 'ceo' || role === 'agent') {
+    const { data } = await admin.from('lead_tasks').select('id,title,due_at,lead_id').eq('assigned_to', s.profile.id).is('done_at', null).gt('due_at', since).lte('due_at', now).order('due_at', { ascending: false }).limit(20);
+    for (const t of data ?? []) items.push({
+      id: `task:${t.id}`, kind: 'task', hot: false, at: t.due_at, title: 'Tarea para ahora', body: t.title,
+      href: t.lead_id ? `${role === 'ceo' ? '/ceo/crm' : '/agent/leads'}/${t.lead_id}` : `/${role}/tasks`,
+    });
+  }
   return NextResponse.json({ items, now });
 }
