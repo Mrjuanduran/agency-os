@@ -97,7 +97,7 @@ export async function POST(req: Request) {
   const { lead_id, unsubscribe_token, consented_at } = cap as { lead_id: string; unsubscribe_token: string; consented_at?: string };
 
   const settings = await getAgencySettings();
-  const bookingUrl = buildBookingUrl(settings.cal_client_event_slug, { name: full_name, email });
+  const bookingUrl = buildBookingUrl(settings.cal_client_event_slug, { name: full_name, email, leadId: lead_id });
   const draft = await draftFirstEmail(
     { full_name, lead_type, state: str(b.state, 40) || null, monthly_budget: budget.amount, priority_label: priority.label, budget_label: budget.label, agenda_button: !!bookingUrl },
     settings,
