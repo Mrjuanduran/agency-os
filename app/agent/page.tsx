@@ -1,4 +1,5 @@
 import Pipeline from '@/components/Pipeline';
+import Ledger from '@/components/Ledger';
 import { requireRole } from '@/lib/auth';
 import { parseFilters } from '@/lib/crm';
 import { loadPipeline } from '@/lib/pipeline';
@@ -34,18 +35,12 @@ export default async function AgentHome({ searchParams }: { searchParams: Promis
   return (
     <div className="space-y-5">
       {brief && (
-        <section className="rounded-xl border border-emerald-900 bg-emerald-950/30 p-4">
-          <h2 className="mb-2 text-sm font-semibold text-emerald-300">Tus prioridades de hoy</h2>
+        <section className="rounded-xl border border-accent/40 bg-accent/10 p-4">
+          <h2 className="mb-2 text-sm font-extrabold text-accent">Tus prioridades de hoy</h2>
           <pre className="whitespace-pre-wrap font-sans text-sm leading-relaxed text-slate-200">{brief.body}</pre>
         </section>
       )}
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        {kpis.map(([t, v]) => (
-          <div key={t} className="rounded-xl border border-slate-800 bg-slate-900/60 p-4">
-            <div className="text-xs text-slate-300">{t}</div><div className="mt-2 font-mono text-2xl font-semibold text-emerald-300">{v}</div>
-          </div>
-        ))}
-      </div>
+      <Ledger items={kpis.map(([label, value]) => ({ label, value }))} />
       <Pipeline {...data} home="/agent" base="/agent/leads" newHref="/agent/leads/new" view={view} filters={filters} names={names} />
     </div>
   );
