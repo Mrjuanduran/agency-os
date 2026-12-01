@@ -1,20 +1,19 @@
 import Pipeline from '@/components/Pipeline';
 import { requireRole } from '@/lib/auth';
-import { PIPE_COLS } from '@/lib/crm';
+import { parseFilters } from '@/lib/crm';
+import { loadPipeline } from '@/lib/pipeline';
 import { etToday, money, rangeInfo } from '@/lib/kpi';
 
 export const dynamic = 'force-dynamic';
-type SP = { v?: string; type?: string; stage?: string; label?: string };
+type SP = Record<string, string | undefined>;
 
 export default async function AgentHome({ searchParams }: { searchParams: Promise<SP> }) {
   const { sb } = await requireRole(['agent']);
   const p = await searchParams;
   // RLS: el agente solo recibe los leads que tiene asignados
-  let q = sb.from('leads').select(PIPE_COLS).order('score', { ascending: false, nullsFirst: false }).order('created_at', { ascending: false }).limit(300);
-  if (p.type === 'client' || p.type === 'recruitment') q = q.eq('lead_type', p.type);
-  if (p.stage) q = q.eq('stage', p.stage);
-  if (p.label === 'premium' || p.label === 'standard' || p.label === 'basic') q = q.eq('score_label', p.label);
-  const { data: leads } = await q;
+  const filters = { ...parseFilters(p), agent: '' };
+  const view = p.v === 'l' ? 'l' : 'k';
+  const data = await loadPipeline(sb, filters, view, false);
   // Comisiones propias (RLS: solo sus pólizas; sin overrides ni finanzas globales)
   const info = rangeInfo('mes');
   const { data: brief } = await sb.from('briefings').select('body').eq('on_date', etToday()).eq('audience', 'agent').maybeSingle();
@@ -31,7 +30,7 @@ export default async function AgentHome({ searchParams }: { searchParams: Promis
     ['En underwriting', money(uwp.reduce((t: number, x: any) => t + (x.ap * x.al) / 100, 0))],
     ['Mi persistencia', `${Number(me?.persistence_rate ?? 100)}%`],
   ];
-  const names = Object.fromEntries((leads ?? []).filter((l: any) => l.assigned_agent_id).map((l: any) => [l.assigned_agent_id, 'Tú']));
+  const names = Object.fromEntries(data.leads.filter((l: any) => l.assigned_agent_id).map((l: any) => [l.assigned_agent_id, 'Tú']));
   return (
     <div className="space-y-5">
       {brief && (
@@ -47,7 +46,7 @@ export default async function AgentHome({ searchParams }: { searchParams: Promis
           </div>
         ))}
       </div>
-      <Pipeline leads={leads ?? []} base="/agent/leads" view={p.v === 'l' ? 'l' : 'k'} type={p.type ?? ''} stage={p.stage ?? ''} agent="" label={p.label ?? ''} names={names} />
+      <Pipeline {...data} home="/agent" base="/agent/leads" newHref="/agent/leads/new" view={view} filters={filters} names={names} />
     </div>
   );
 }
