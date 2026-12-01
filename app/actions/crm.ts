@@ -95,12 +95,21 @@ export async function reassignLead(f: FormData) {
     if (!a) redirect(go(to, 'err', 'Ese agente no existe.'));
     label = a.profiles?.full_name ?? `NPN ${a.npn ?? '—'}`;
   }
+  const { data: before } = await admin.from('leads').select('assigned_agent_id').eq('id', id).maybeSingle();
   const { error } = await admin.from('leads').update({ assigned_agent_id: agentId || null, assigned_at: agentId ? new Date().toISOString() : null, alerted_at: null }).eq('id', id);
   if (error) redirect(go(to, 'err', 'No se pudo reasignar.'));
   const { data: pol } = await admin.from('policies').select('id').eq('lead_id', id).maybeSingle();
   if (pol) {
     const lv = await levels(admin, agentId || null);
     await admin.from('policies').update({ agent_id: agentId || null, agent_comp_level: lv.agent }).eq('id', pol.id);
+  }
+  // Las tareas pendientes del agente anterior pasan al nuevo (o al CEO si queda sin agente)
+  if (before?.assigned_agent_id && before.assigned_agent_id !== agentId) {
+    const ids = [before.assigned_agent_id, agentId].filter(Boolean);
+    const { data: ag } = await admin.from('agents').select('id,profile_id').in('id', ids);
+    const profileOf = (x: string) => (ag ?? []).find((a: any) => a.id === x)?.profile_id as string | undefined;
+    const from = profileOf(before.assigned_agent_id), next = agentId ? profileOf(agentId) : profile.id;
+    if (from && next) await admin.from('lead_tasks').update({ assigned_to: next }).eq('lead_id', id).eq('assigned_to', from).is('done_at', null);
   }
   await admin.from('messages').insert({ lead_id: id, channel: 'note', sender_type: 'system', body: `Reasignado a: ${label} (por ${profile.full_name})` });
   redirect(go(to, 'ok', 'Lead reasignado.'));
