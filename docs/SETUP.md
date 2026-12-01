@@ -80,3 +80,17 @@ console.anthropic.com → API Keys → crea una clave y carga crédito.
 
 ## Pendiente de construir (siguiente fase)
 Login real con roles y dashboard/portal conectados a Supabase, `/api/onboarding/dispatch-fmo` con purga del W-9, subida real de documentos, y CRM con datos reales.
+
+## Conectar Cal.com (marca las citas en el CRM)
+
+1. En Render → Environment agrega `CAL_WEBHOOK_SECRET` con una clave larga inventada por ti (mínimo 16 caracteres).
+2. En Cal.com → Settings → Developer → Webhooks → New:
+   - Subscriber URL: `https://TU-APP.onrender.com/api/cal/webhook`
+   - Eventos: Booking created, Booking rescheduled, Booking cancelled, Booking rejected, Booking no-show updated
+   - Secret: la misma clave del paso 1
+3. Usa "Ping test" y haz una reserva de prueba con el enlace que recibe un lead.
+
+## Tareas y recordatorios
+
+Ejecuta `supabase/migrations/009_crm.sql`. El correo de recordatorio sale en la siguiente ejecución programada (`.github/workflows/tick.yml`).
+
