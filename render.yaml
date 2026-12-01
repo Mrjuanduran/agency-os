@@ -18,3 +18,4 @@ services:
       - { key: NEXT_PUBLIC_LLC_NAME, sync: false }
       - { key: NEXT_PUBLIC_BUSINESS_ADDRESS, sync: false }
       - { key: CRON_SECRET, sync: false }
+      - { key: CAL_WEBHOOK_SECRET, sync: false }
