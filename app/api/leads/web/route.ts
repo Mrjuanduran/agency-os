@@ -171,7 +171,7 @@ export async function POST(req: Request) {
   const { lead_id, unsubscribe_token } = cap as { lead_id: string; unsubscribe_token: string };
 
   const settings = await getAgencySettings();
-  const bookingUrl = buildBookingUrl(settings.cal_client_event_slug, { name: full_name, email });
+  const bookingUrl = buildBookingUrl(settings.cal_client_event_slug, { name: full_name, email, leadId: lead_id });
   // El agendamiento configurado es para clientes: no se ofrece a candidatos.
   const booking = kind === 'client' ? bookingUrl : null;
 
