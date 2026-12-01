@@ -3,8 +3,8 @@ import { createUser } from './actions';
 
 export const dynamic = 'force-dynamic';
 
-const ROLE: Record<string, string> = { ceo: 'CEO', agent: 'Agente', onboarding_specialist: 'Onboarding Specialist', candidate: 'Candidato' };
-const field = 'h-10 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 text-sm outline-none focus:border-emerald-400';
+const ROLE: Record<string, string> = { ceo: 'CEO', agent: 'Agente', onboarding_specialist: 'Contratación', candidate: 'Candidato' };
+const field = 'h-10 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 text-sm outline-none focus:border-accent';
 
 export default async function UsersPage({ searchParams }: { searchParams: Promise<{ ok?: string; err?: string }> }) {
   const { sb } = await requireRole(['ceo']);
@@ -13,11 +13,11 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
 
   return (
     <div className="grid items-start gap-6 lg:grid-cols-5">
-      <section className="rounded-xl border border-slate-800 bg-slate-900/60 p-4 lg:col-span-3">
+      <section className="min-w-0 rounded-xl border border-slate-800 bg-slate-900 p-4 lg:col-span-3">
         <h2 className="mb-3 text-sm font-semibold">Usuarios con acceso</h2>
         <div className="overflow-x-auto">
           <table className="w-full min-w-[520px] text-sm">
-            <thead><tr className="text-left text-[11px] uppercase tracking-wider text-slate-400">
+            <thead><tr className="text-left text-xs uppercase tracking-wider text-slate-400">
               {['Nombre', 'Correo', 'Rol'].map((h) => <th key={h} className="py-2 pr-3 font-medium">{h}</th>)}
             </tr></thead>
             <tbody>
@@ -33,7 +33,7 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
         </div>
       </section>
 
-      <section className="rounded-xl border border-slate-800 bg-slate-900/60 p-4 lg:col-span-2">
+      <section className="rounded-xl border border-slate-800 bg-slate-900 p-4 lg:col-span-2">
         <h2 className="mb-3 text-sm font-semibold">Crear acceso</h2>
         {ok && <p className="mb-3 rounded-lg border border-emerald-900 bg-emerald-950 p-3 text-sm text-emerald-300">Usuario creado. Comparte la contraseña temporal por un canal seguro.</p>}
         {err && <p className="mb-3 rounded-lg border border-red-900 bg-red-950 p-3 text-sm text-red-300">{err}</p>}
@@ -43,11 +43,11 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
           <input name="password" type="text" required minLength={10} placeholder="Contraseña temporal (10+ caracteres)" className={field} />
           <select name="role" className={field} defaultValue="agent">
             <option value="agent">Agente</option>
-            <option value="onboarding_specialist">Onboarding Specialist</option>
+            <option value="onboarding_specialist">Especialista de contratación</option>
             <option value="candidate">Candidato</option>
           </select>
           <fieldset className="space-y-3 rounded-lg border border-slate-800 p-3">
-            <legend className="px-1 text-[11px] text-slate-400">Solo agentes (para recibir leads necesita licencia vigente)</legend>
+            <legend className="px-1 text-xs text-slate-400">Solo agentes (para recibir leads necesita licencia vigente)</legend>
             <input name="npn" placeholder="NPN" className={field} />
             <div className="grid grid-cols-2 gap-3">
               <input name="license_state" maxLength={2} placeholder="Estado (FL)" className={field} />
@@ -58,7 +58,7 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
             <option value="unlicensed">Candidato: sin licencia</option>
             <option value="licensed">Candidato: con licencia</option>
           </select>
-          <button className="h-10 w-full rounded-lg bg-emerald-400 text-sm font-semibold text-black">Crear usuario</button>
+          <button className="btn-gold h-10 w-full">Crear usuario</button>
         </form>
       </section>
     </div>
