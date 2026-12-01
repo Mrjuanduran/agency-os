@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import Ledger from '@/components/Ledger';
 import { requireRole } from '@/lib/auth';
 import { etToday, RANGES, money, parseRange, rangeInfo, licenseChip, persistenceTone } from '@/lib/kpi';
 import { fmtDate, TYPE_LABEL } from '@/lib/crm';
@@ -51,8 +52,8 @@ export default async function CommandCenter({ searchParams }: { searchParams: Pr
     return { n: L.length, cit, show: cit - L.filter((l: any) => l.stage === 'No Show').length, closed, spend, cpl: L.length ? spend / L.length : 0, cpa: closed ? spend / closed : 0 };
   };
   const funnels = [
-    { title: 'Clientes IUL / Living Benefits', color: 'bg-emerald-500', ...funnel('client', Number(st?.ad_spend_clients ?? 0)) },
-    { title: 'Reclutamiento de agentes', color: 'bg-violet-500', ...funnel('recruitment', Number(st?.ad_spend_recruit ?? 0)) },
+    { title: 'Clientes IUL / Living Benefits', color: 'bg-gold', ...funnel('client', Number(st?.ad_spend_clients ?? 0)) },
+    { title: 'Reclutamiento de agentes', color: 'bg-slate-300', ...funnel('recruitment', Number(st?.ad_spend_recruit ?? 0)) },
   ];
 
   const kpis: [string, string, string][] = [
@@ -65,10 +66,10 @@ export default async function CommandCenter({ searchParams }: { searchParams: Pr
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center gap-3">
-        <h1 className="mr-auto text-xl font-semibold">Command Center</h1>
+        <h1 className="mr-auto title">Resumen</h1>
         <div className="flex rounded-lg border border-slate-700 p-0.5 text-sm">
           {RANGES.map(([k, label]) => (
-            <Link key={k} href={`/ceo?r=${k}`} className={`flex h-9 items-center rounded-md px-3 ${r === k ? 'bg-slate-700 text-white' : 'text-slate-300'}`}>{label}</Link>
+            <Link key={k} href={`/ceo?r=${k}`} className={`flex h-9 items-center rounded-md px-3 ${r === k ? 'bg-gold font-semibold text-ink' : 'text-slate-300'}`}>{label}</Link>
           ))}
         </div>
       </div>
@@ -76,31 +77,23 @@ export default async function CommandCenter({ searchParams }: { searchParams: Pr
       {sp.err && <p role="alert" className="rounded-lg border border-red-900 bg-red-950 p-3 text-sm text-red-300">{sp.err}</p>}
 
       {brief && (
-        <section className="rounded-xl border border-emerald-900 bg-emerald-950/30 p-4">
-          <h2 className="mb-2 text-sm font-semibold text-emerald-300">Briefing de hoy</h2>
+        <section className="rounded-xl border border-accent/40 bg-accent/10 p-4">
+          <h2 className="mb-2 text-sm font-extrabold text-accent">Briefing de hoy</h2>
           <pre className="whitespace-pre-wrap font-sans text-sm leading-relaxed text-slate-200">{brief.body}</pre>
         </section>
       )}
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        {kpis.map(([t, v, sub]) => (
-          <div key={t} className="rounded-xl border border-slate-800 bg-slate-900/60 p-4">
-            <div className="text-xs text-slate-300">{t}</div>
-            <div className="mt-2 font-mono text-2xl font-semibold text-emerald-300">{v}</div>
-            <div className="mt-1 text-[11px] leading-snug text-slate-400">{sub}</div>
-          </div>
-        ))}
-      </div>
+      <Ledger items={kpis.map(([label, value, note]) => ({ label, value, note }))} />
 
-      <section className="rounded-xl border border-slate-800 bg-slate-900/60 p-4">
+      <section className="rounded-xl border border-slate-800 bg-slate-900 p-4">
         <div className="mb-3 flex flex-wrap items-baseline gap-2">
           <h2 className="text-sm font-semibold">Sub-agencia y overrides</h2>
           <span className="text-xs text-slate-400">Tu nivel de contrato: {ceoLevel}% · override = tu nivel − nivel del agente</span>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full min-w-[1100px] table-fixed text-sm">
-            <colgroup>{[200, 150, 90, 150, 120, 120, 150, 120].map((w, i) => <col key={i} style={{ width: w }} />)}</colgroup>
+            <colgroup>{[190, 150, 80, 140, 120, 120, 150, 150].map((w, i) => <col key={i} style={{ width: w }} />)}</colgroup>
             <thead>
-              <tr className="text-left text-[11px] uppercase tracking-wider text-slate-400">
+              <tr className="text-left text-xs uppercase tracking-wider text-slate-400">
                 {['Agente', 'Licencia', 'Nivel', 'Tu override', 'Producción', 'Override $', 'Persistencia', 'Editar nivel'].map((h) => (
                   <th key={h} className={`py-2 pr-3 font-medium ${h === 'Producción' || h === 'Override $' ? 'text-right' : ''}`}>{h}</th>
                 ))}
@@ -112,13 +105,13 @@ export default async function CommandCenter({ searchParams }: { searchParams: Pr
                 const [pc, pt] = persistenceTone(per);
                 return (
                   <tr key={a.id} className="border-t border-slate-800">
-                    <td className="truncate py-3 pr-3 font-medium">{name}{a.status !== 'active' && <span className="ml-2 text-[10px] text-amber-300">{a.status === 'paused' ? 'pausado' : 'inactivo'}</span>}</td>
-                    <td className="py-3 pr-3"><span className={`rounded-full px-2 py-1 text-[11px] ${lt}`}>{lc}</span></td>
+                    <td className="truncate py-3 pr-3 font-medium">{name}{a.status !== 'active' && <span className="ml-2 text-[11px] text-amber-300">{a.status === 'paused' ? 'pausado' : 'inactivo'}</span>}</td>
+                    <td className="py-3 pr-3"><span className={`px-2 py-1 text-xs ${lt}`}>{lc}</span></td>
                     <td className="py-3 pr-3 font-mono">{lvl}%</td>
-                    <td className="py-3 pr-3 font-mono text-xs text-slate-300">{ceoLevel}% − {lvl}% = <b className="text-violet-300">{Math.max(0, ceoLevel - lvl)}%</b></td>
+                    <td className="py-3 pr-3 font-mono text-xs text-slate-300">{ceoLevel}% − {lvl}% = <b className="text-slate-100">{Math.max(0, ceoLevel - lvl)}%</b></td>
                     <td className="py-3 pr-3 text-right font-mono">{money(prod)}</td>
-                    <td className="py-3 pr-3 text-right font-mono font-semibold text-emerald-300">{money(o)}</td>
-                    <td className="py-3 pr-3"><span className={`rounded-full px-2 py-1 font-mono text-[11px] ${pc}`}>{per}% · {pt}</span></td>
+                    <td className="py-3 pr-3 text-right font-mono font-semibold text-accent">{money(o)}</td>
+                    <td className="py-3 pr-3"><span className={`px-2 py-1 font-mono text-xs ${pc}`}>{per}% · {pt}</span></td>
                     <td className="py-3">
                       <form action={updateAgentLevel} className="flex gap-1">
                         <input type="hidden" name="agentId" value={a.id} />
@@ -130,13 +123,13 @@ export default async function CommandCenter({ searchParams }: { searchParams: Pr
                   </tr>
                 );
               })}
-              {!rows.length && <tr><td colSpan={8} className="py-6 text-center text-slate-400">Aún no hay agentes. Créalos en “Equipo y accesos”.</td></tr>}
+              {!rows.length && <tr><td colSpan={8} className="py-6 text-center text-slate-400">Aún no hay agentes. Créalos en “Equipo”.</td></tr>}
             </tbody>
             {rows.length > 0 && (
               <tfoot><tr className="border-t border-slate-600 font-semibold">
                 <td className="py-3 pr-3" colSpan={4}>Total del equipo</td>
                 <td className="py-3 pr-3 text-right font-mono">{money(sum(rows, (x) => x.prod))}</td>
-                <td className="py-3 pr-3 text-right font-mono text-emerald-300">{money(sum(rows, (x) => x.ovr))}</td>
+                <td className="py-3 pr-3 text-right font-mono text-accent">{money(sum(rows, (x) => x.ovr))}</td>
                 <td colSpan={2} />
               </tr></tfoot>
             )}
@@ -148,7 +141,7 @@ export default async function CommandCenter({ searchParams }: { searchParams: Pr
         {funnels.map((f) => {
           const steps: [string, number][] = [['Leads', f.n], ['Citas agendadas', f.cit], ['Citas asistidas', f.show], ['Cierres', f.closed]];
           return (
-            <section key={f.title} className="rounded-xl border border-slate-800 bg-slate-900/60 p-4">
+            <section key={f.title} className="rounded-xl border border-slate-800 bg-slate-900 p-4">
               <h2 className="mb-3 text-sm font-semibold">{f.title}</h2>
               <div className="space-y-2.5">
                 {steps.map(([label, n]) => (
@@ -160,21 +153,21 @@ export default async function CommandCenter({ searchParams }: { searchParams: Pr
               </div>
               <div className="mt-4 grid grid-cols-3 gap-2 text-center">
                 {[['Inversión est.', money(f.spend)], ['CPL', f.n ? `$${f.cpl.toFixed(2)}` : '—'], ['CPA', f.closed ? `$${f.cpa.toFixed(2)}` : '—']].map(([t, v]) => (
-                  <div key={t} className="rounded-lg border border-slate-800 bg-slate-950/60 p-2.5"><div className="text-[11px] text-slate-400">{t}</div><div className="font-mono text-base font-semibold">{v}</div></div>
+                  <div key={t} className="rounded-lg border border-slate-800 bg-slate-950/60 p-2.5"><div className="text-xs text-slate-400">{t}</div><div className="font-mono text-base font-semibold">{v}</div></div>
                 ))}
               </div>
             </section>
           );
         })}
       </div>
-      <p className="-mt-3 text-[11px] text-slate-400">La inversión se calcula a partir del gasto mensual que definas en Configuración, prorrateado al rango elegido.</p>
+      <p className="-mt-3 text-xs text-slate-400">La inversión se calcula a partir del gasto mensual que definas en Configuración, prorrateado al rango elegido.</p>
 
-      <section className="rounded-xl border border-slate-800 bg-slate-900/60 p-4">
-        <div className="mb-3 flex items-center justify-between"><h2 className="text-sm font-semibold">Últimos leads</h2><Link href="/ceo/crm" className="text-xs text-emerald-300 hover:underline">Ver pipeline completo</Link></div>
+      <section className="rounded-xl border border-slate-800 bg-slate-900 p-4">
+        <div className="mb-3 flex items-center justify-between"><h2 className="text-sm font-semibold">Últimos leads</h2><Link href="/ceo/crm" className="text-xs text-accent hover:underline">Ver pipeline completo</Link></div>
         <ul className="divide-y divide-slate-800 text-sm">
           {(recent ?? []).map((l: any) => (
             <li key={l.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5">
-              <Link href={`/ceo/crm/${l.id}`} className="font-medium text-emerald-300 hover:underline">{l.full_name}</Link>
+              <Link href={`/ceo/crm/${l.id}`} className="font-medium text-accent hover:underline">{l.full_name}</Link>
               <span className="text-xs text-slate-300">{TYPE_LABEL[l.lead_type]} · {l.stage}</span>
               <span className="font-mono text-xs text-slate-400">{fmtDate(l.created_at)}</span>
             </li>
