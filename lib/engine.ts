@@ -4,6 +4,7 @@ import { sendLeadEmail, sendRaw, esc, appUrl } from './email';
 import { buildBookingUrl } from './booking';
 import { draftBriefing, draftFollowup } from './ai';
 import { etMidnightIso } from './kpi';
+import { fmtDate } from './crm';
 import { hasLicense, u2 } from './onboarding';
 
 const HOURS = [24, 72, 168]; // seguimientos a las 24 h, día 3 y día 7 desde que entró el lead
@@ -59,6 +60,41 @@ export async function deliverOutbox(admin: any, s: any, item: { id?: string | nu
   return { sent: true };
 }
 
+/** Leads con contacto registrado: respondieron, o alguien del equipo les escribió o dejó una nota. */
+async function contactedIds(admin: any, ids: string[]) {
+  const found = new Set<string>();
+  for (let i = 0; i < ids.length; i += 100) {
+    const { data, error } = await admin.from('messages').select('lead_id').in('lead_id', ids.slice(i, i + 100)).in('sender_type', ['lead', 'agent']).limit(1000);
+    if (error) throw new Error(error.message);
+    for (const m of data ?? []) found.add(m.lead_id);
+  }
+  return found;
+}
+
+/* ------------------------- Recordatorios de tareas ------------------------- */
+async function jobReminders(admin: any, s: any) {
+  const out = { sent: 0, failed: 0 };
+  const { data: due, error } = await admin.from('lead_tasks').select('id,title,due_at,lead_id,assigned_to,leads(full_name)')
+    .is('done_at', null).is('reminded_at', null).lte('due_at', new Date().toISOString()).order('due_at').limit(30);
+  if (error) throw new Error(error.message);
+  if (!due?.length) return out;
+  const { data: people } = await admin.from('profiles').select('id,email,role').in('id', [...new Set(due.map((t: any) => t.assigned_to))]);
+  for (const t of due) {
+    const who = (people ?? []).find((p: any) => p.id === t.assigned_to);
+    if (!who?.email) continue;
+    // se marca antes de enviar para que dos ejecuciones simultáneas no manden el aviso dos veces
+    const { data: claimed } = await admin.from('lead_tasks').update({ reminded_at: new Date().toISOString() }).eq('id', t.id).is('reminded_at', null).select('id');
+    if (!claimed?.length) continue;
+    const area = who.role === 'ceo' ? '/ceo' : '/agent';
+    const url = `${appUrl()}${t.lead_id ? `${area}${who.role === 'ceo' ? '/crm' : '/leads'}/${t.lead_id}` : `${area}/tasks`}`;
+    const body = `Recordatorio: ${t.title}\n\nPara: ${fmtDate(t.due_at)} ET${t.leads?.full_name ? `\nLead: ${t.leads.full_name}` : ''}${sig(s)}`;
+    const r = await sendRaw({ to: who.email, subject: `Recordatorio: ${t.title}`.slice(0, 150), text: `${body}\n\nAbrir: ${url}`, html: html(body, { url, label: 'Abrir' }) });
+    if (r.ok) out.sent++;
+    else { out.failed++; await admin.from('lead_tasks').update({ reminded_at: null }).eq('id', t.id); }
+  }
+  return out;
+}
+
 /* ------------------------ Velocidad de contacto ------------------------ */
 async function jobSpeed(admin: any, s: any) {
   const out = { agentAlerts: 0, unassigned: 0, escalations: 0 };
@@ -85,11 +121,13 @@ async function jobSpeed(admin: any, s: any) {
   }
   if (s.ceo_email) { // escalamiento: asignado pero sin contactar después de 30 minutos
     const cutoff = new Date(Date.now() - 30 * 60e3).toISOString();
-    const { data: slow } = await admin.from('leads').select('id,full_name,assigned_agent_id').eq('stage', 'Nuevo')
+    const { data: slow } = await admin.from('leads').select('id,full_name,assigned_agent_id').in('stage', FOLLOW_STAGES)
       .not('assigned_agent_id', 'is', null).is('escalated_at', null).lt('alerted_at', cutoff).limit(20);
+    const contacted = await contactedIds(admin, (slow ?? []).map((l: any) => l.id));
     for (const l of slow ?? []) {
+      if (contacted.has(l.id)) { await admin.from('leads').update({ escalated_at: new Date().toISOString() }).eq('id', l.id); continue; }
       const url = `${appUrl()}/ceo/crm/${l.id}`;
-      const body = `Han pasado más de 30 minutos desde que se asignó el lead ${l.full_name} y sigue en la etapa Nuevo.${sig(s)}`;
+      const body = `Han pasado más de 30 minutos desde que se asignó el lead ${l.full_name} y no hay ningún contacto registrado (correo o nota).${sig(s)}`;
       const r = await sendRaw({ to: s.ceo_email, subject: `Sin contactar: ${l.full_name}`, text: `${body}\n\nAbrir: ${url}`, html: html(body, { url, label: 'Abrir lead' }) });
       if (r.ok) { await admin.from('leads').update({ escalated_at: new Date().toISOString() }).eq('id', l.id); out.escalations++; }
     }
@@ -124,7 +162,7 @@ async function jobFollowups(admin: any, s: any) {
     const step = l.followup_step as number;
     if (Date.now() < new Date(l.created_at).getTime() + HOURS[step] * 3600e3) continue;
     if (l.last_followup_at && Date.now() - new Date(l.last_followup_at).getTime() < 20 * 3600e3) continue;
-    const bookingUrl = buildBookingUrl(l.lead_type === 'recruitment' ? s.cal_recruit_event_slug : s.cal_client_event_slug, { name: l.full_name, email: l.email });
+    const bookingUrl = buildBookingUrl(l.lead_type === 'recruitment' ? s.cal_recruit_event_slug : s.cal_client_event_slug, { name: l.full_name, email: l.email, leadId: l.id });
     const q = l.qualification_data ?? {};
     const language: 'en' | 'es' = q.language === 'en' ? 'en' : 'es';
     // En los leads de la página, "priority" guarda el texto en inglés y "priority_label" el texto en español
@@ -211,12 +249,14 @@ export async function runBriefing(s: any, force = false) {
   const expiring: { nombre: string; dias: number }[] = [];
   for (const a of ag ?? []) { const d = daysTo(a.license_expiration); if (d !== null && d < 60) expiring.push({ nombre: a.profiles?.full_name ?? 'Agente', dias: d }); }
   for (const c of cands ?? []) { const d = daysTo(c.license_expiration); if (d !== null && d < 60) expiring.push({ nombre: c.profiles?.full_name ?? 'Candidato', dias: d }); }
+  const untouched = (openLeads ?? []).filter((l: any) => FOLLOW_STAGES.includes(l.stage));
+  const touched = await contactedIds(admin, untouched.map((l: any) => l.id));
   const facts = {
     fecha: now.date,
     leads_nuevos_clientes: (newLeads ?? []).filter((l: any) => l.lead_type === 'client').length,
     leads_nuevos_reclutamiento: (newLeads ?? []).filter((l: any) => l.lead_type === 'recruitment').length,
     sin_asignar: (openLeads ?? []).filter((l: any) => !l.assigned_agent_id).length,
-    sin_contactar_4h: (openLeads ?? []).filter((l: any) => l.stage === 'Nuevo' && l.created_at < in4h).length,
+    sin_contactar_4h: untouched.filter((l: any) => !touched.has(l.id) && l.created_at < in4h).length,
     citas_agendadas: (openLeads ?? []).filter((l: any) => l.stage === 'Cita Agendada').length,
     produccion_30d: Math.round(sum(issued30, (p) => p.ap)),
     overrides_30d: Math.round(sum(issued30.filter((p: any) => p.agent_id), (p) => (p.ap * Math.max(0, p.cl - p.al)) / 100)),
@@ -248,7 +288,7 @@ export async function runBriefing(s: any, force = false) {
   for (const a of ag ?? []) { // briefing individual: solo los leads de cada agente (sin finanzas globales)
     const mine = (openLeads ?? []).filter((l: any) => l.assigned_agent_id === a.id);
     if (!mine.length || !a.profiles?.email) continue;
-    const nuevos = mine.filter((l: any) => l.stage === 'Nuevo').sort((x: any, y: any) => x.created_at.localeCompare(y.created_at));
+    const nuevos = mine.filter((l: any) => FOLLOW_STAGES.includes(l.stage) && !touched.has(l.id)).sort((x: any, y: any) => x.created_at.localeCompare(y.created_at));
     const lines = [
       `Hola ${String(a.profiles.full_name).split(' ')[0]}, estas son tus prioridades de hoy:`,
       `• ${nuevos.length} leads nuevos por contactar`, `• ${mine.filter((l: any) => l.stage === 'Cita Agendada').length} citas agendadas`,
@@ -269,6 +309,8 @@ export async function runTick(opts: { force?: boolean } = {}) {
   const admin = supabaseAdmin();
   const { data: s } = await admin.from('agency_settings').select('*').eq('id', 1).maybeSingle();
   const sum: Record<string, any> = { at: new Date().toISOString(), forzado: !!opts.force };
+  const safe = async (name: string, fn: () => Promise<unknown>) => { try { sum[name] = await fn(); } catch (e) { sum[name] = { error: String((e as Error).message ?? e).slice(0, 160) }; } };
+  if (s) await safe('recordatorios', () => jobReminders(admin, s)); // no dependen del motor de IA ni del horario de oficina
   if (!s?.ai_enabled) return { ...sum, skipped: 'motor apagado' };
   const now = etNow();
   const days = String(s.office_days).split(',').map(Number);
@@ -276,7 +318,6 @@ export async function runTick(opts: { force?: boolean } = {}) {
   if (!open && !opts.force) return { ...sum, skipped: 'fuera del horario de oficina' };
 
   await admin.from('agency_settings').update({ last_tick_at: new Date().toISOString() }).eq('id', 1);
-  const safe = async (name: string, fn: () => Promise<unknown>) => { try { sum[name] = await fn(); } catch (e) { sum[name] = { error: String((e as Error).message ?? e).slice(0, 160) }; } };
   await safe('briefing', () => runBriefing(s));
   await safe('velocidad', () => jobSpeed(admin, s));
   await safe('seguimiento_leads', () => jobFollowups(admin, s));

@@ -15,7 +15,7 @@ export const SCORE_TONE: Record<string, string> = { premium: 'bg-amber-400/15 te
 
 // Columnas SIN datos de contacto: el correo, el teléfono y el token de baja nunca se leen con la sesión del usuario.
 export const PIPE_COLS = 'id,full_name,state,age,monthly_budget,lead_type,stage,assigned_agent_id,created_at,unsubscribed,qualification_data,annualized_premium,score,score_label,dup_of,assigned_at';
-export const LEAD_COLS = PIPE_COLS + ',email_consent,tcpa_consent,score_breakdown';
+export const LEAD_COLS = PIPE_COLS + ',email_consent,tcpa_consent,score_breakdown,scheduled_at,zoom_link';
 
 export function ago(iso: string) {
   const m = Math.floor((Date.now() - new Date(iso).getTime()) / 60000);
@@ -27,3 +27,23 @@ export function ago(iso: string) {
 }
 export const fmtDate = (iso: string) =>
   new Date(iso).toLocaleString('es-US', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'America/New_York' });
+
+export const PAGE_SIZE = 50;   // vista de lista
+export const COLUMN_SIZE = 30; // tarjetas por columna en el kanban
+export type Filters = { q: string; type: string; stage: string; agent: string; label: string; page: number };
+
+export function parseFilters(p: Record<string, string | undefined>): Filters {
+  return {
+    q: String(p.q ?? '').trim().slice(0, 80),
+    type: p.type === 'client' || p.type === 'recruitment' ? p.type : '',
+    stage: (STAGES as readonly string[]).includes(p.stage ?? '') ? (p.stage as string) : '',
+    agent: /^(none|[0-9a-f-]{36})$/i.test(p.agent ?? '') ? (p.agent as string) : '',
+    label: p.label && p.label in SCORE_LABEL ? p.label : '',
+    page: Math.max(1, Math.min(10000, Math.floor(Number(p.page)) || 1)),
+  };
+}
+export function filterQuery(f: Filters, extra: Record<string, string> = {}) {
+  const p = new URLSearchParams();
+  for (const [k, v] of Object.entries({ q: f.q, type: f.type, stage: f.stage, agent: f.agent, label: f.label, ...extra })) if (v) p.set(k, v);
+  return p.toString();
+}
