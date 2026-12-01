@@ -277,6 +277,6 @@ export async function markActive(f: FormData) {
   }
   await admin.from('profiles').update({ role: 'agent' }).eq('id', c.profile_id); // el candidato pasa a la vista de Agente
   await admin.from('candidates').update({ status: 'appointment_active' }).eq('id', id);
-  await event(admin, id, profile.id, 'appointment_active', 'Appointment activo: agente creado y habilitado en la sub-agencia y el Round-Robin');
-  redirect(go(to, 'ok', 'Appointment activo: ya aparece en la sub-agencia y en el Round-Robin.'));
+  await event(admin, id, profile.id, 'appointment_active', 'Appointment activo: agente creado y habilitado en la sub-agencia y el reparto de leads');
+  redirect(go(to, 'ok', 'Appointment activo: ya aparece en la sub-agencia y en el reparto de leads.'));
 }
