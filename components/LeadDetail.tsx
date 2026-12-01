@@ -3,6 +3,9 @@ import { STAGES, STAGE_DOT, TYPE_LABEL, fmtDate } from '@/lib/crm';
 import { addNote, changeStage, markReplied, reassignLead, revealPhone, sendLeadMessage } from '@/app/actions/crm';
 import ScoreBadge from './ScoreBadge';
 import CopyButton from './CopyButton';
+import TaskForm from './TaskForm';
+import TaskList from './TaskList';
+import type { Task } from '@/lib/tasks';
 
 const field = 'h-10 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 text-sm text-slate-100 placeholder:text-slate-400';
 const btn = 'h-10 rounded-lg border border-emerald-500 bg-emerald-600 px-4 text-sm font-semibold text-white hover:bg-emerald-700';
@@ -12,9 +15,10 @@ const SENDER: Record<string, [string, string]> = {
   agent: ['Equipo', 'border-emerald-500/40 bg-emerald-500/10'], system: ['Sistema', 'border-slate-700 bg-slate-900'],
 };
 
-export default function LeadDetail({ lead, messages, base, agents, canReassign, ok, err, isCeo, contact, dup }: {
+export default function LeadDetail({ lead, messages, base, agents, canReassign, ok, err, isCeo, contact, dup, tasks, me, assignees }: {
   lead: any; messages: any[]; base: string; agents?: { id: string; label: string }[]; canReassign: boolean; ok?: string; err?: string;
   isCeo: boolean; contact: { email?: string | null; phone?: string | null; hasPhone: boolean }; dup?: { id: string; full_name: string } | null;
+  tasks: Task[]; me: string; assignees?: { id: string; label: string }[];
 }) {
   const returnTo = `${base}/${lead.id}`;
   const q = lead.qualification_data ?? {};
@@ -113,6 +117,22 @@ export default function LeadDetail({ lead, messages, base, agents, canReassign, 
         </div>
 
         <div className="space-y-4 lg:col-span-3">
+          {lead.scheduled_at && (
+            <section className={`${card} border-emerald-500`}>
+              <h2 className="mb-1 text-sm font-semibold">Cita</h2>
+              <p className="text-sm text-slate-100">{fmtDate(lead.scheduled_at)} ET</p>
+              {/^https:\/\//i.test(lead.zoom_link ?? '') && <a href={lead.zoom_link} target="_blank" rel="noreferrer" className="mt-1 inline-block text-sm text-emerald-300 underline">Abrir la videollamada</a>}
+            </section>
+          )}
+
+          <section id="tareas" className={card}>
+            <h2 className="mb-3 text-sm font-semibold">Tareas y recordatorios</h2>
+            <div className="space-y-4">
+              <TaskForm key={tasks.length} returnTo={returnTo} leadId={lead.id} assignees={assignees} />
+              {!!tasks.length && <TaskList tasks={tasks} returnTo={returnTo} base={base} me={me} isCeo={isCeo} showLead={false} />}
+            </div>
+          </section>
+
           <section id="correo" className={card}>
             <h2 className="mb-3 text-sm font-semibold">Redactar correo</h2>
             {canMail ? (

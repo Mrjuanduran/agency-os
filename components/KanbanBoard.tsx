@@ -5,7 +5,9 @@ import { moveStage } from '@/app/actions/crm';
 import { STAGES, STAGE_DOT, STAGE_TEXT, ago } from '@/lib/crm';
 import ScoreBadge from './ScoreBadge';
 
-export default function KanbanBoard({ leads: initial, base, names }: { leads: any[]; base: string; names: Record<string, string> }) {
+export default function KanbanBoard({ leads: initial, counts, listHref, base, names }: {
+  leads: any[]; counts: Record<string, number>; listHref: string; base: string; names: Record<string, string>;
+}) {
   const router = useRouter();
   const [leads, setLeads] = useState(initial);
   const [over, setOver] = useState<string | null>(null);
@@ -37,16 +39,16 @@ export default function KanbanBoard({ leads: initial, base, names }: { leads: an
     <div>
       {msg && <p role="alert" className="mb-3 rounded-lg border border-red-900 bg-red-950 p-3 text-sm text-red-300">{msg}</p>}
       <div className="overflow-x-auto pb-2">
-        <div className="grid min-w-[1140px] grid-cols-6 gap-3 xl:min-w-0">
+        <div className="flex snap-x gap-3 xl:grid xl:grid-cols-6">
           {STAGES.map((s) => {
             const col = leads.filter((l) => l.stage === s).sort((a, b) => (b.score ?? -1) - (a.score ?? -1) || b.created_at.localeCompare(a.created_at));
             return (
               <div key={s} onDragOver={(e) => { e.preventDefault(); setOver(s); }} onDragLeave={() => setOver(null)}
                 onDrop={(e) => { e.preventDefault(); setOver(null); request(e.dataTransfer.getData('text/plain'), s); }}
-                className={`min-h-[180px] rounded-xl border p-2 transition-colors ${over === s ? 'border-emerald-400 bg-emerald-400/5' : 'border-slate-800 bg-slate-950/60'}`}>
+                className={`min-h-[180px] w-[82vw] shrink-0 snap-start sm:w-72 xl:w-auto xl:min-w-0 rounded-xl border p-2 transition-colors ${over === s ? 'border-emerald-400 bg-emerald-400/5' : 'border-slate-800 bg-slate-950/60'}`}>
                 <div className="mb-2 flex items-center justify-between px-1 text-xs">
                   <span className={`flex items-center gap-1.5 font-medium ${STAGE_TEXT[s]}`}><i className={`h-2 w-2 rounded-full ${STAGE_DOT[s]}`} />{s}</span>
-                  <span className="font-mono text-slate-400">{col.length}</span>
+                  <span className="font-mono text-slate-400">{counts[s] ?? col.length}</span>
                 </div>
                 <div className="space-y-2">
                   {col.map((l) => (
@@ -60,14 +62,15 @@ export default function KanbanBoard({ leads: initial, base, names }: { leads: an
                       <div className="mt-1.5 truncate text-xs text-slate-400">{[l.state, l.age ? `${l.age} años` : null, l.qualification_data?.budget_label].filter(Boolean).join(' · ') || '—'}</div>
                       <div className="mt-1.5 flex justify-between text-[11px] text-slate-400"><span className="truncate">{l.assigned_agent_id ? names[l.assigned_agent_id] ?? '—' : 'Sin asignar'}</span><span className="shrink-0 pl-2">{ago(l.created_at)}</span></div>
                       <div className="mt-2 flex gap-1.5" onClick={(e) => e.stopPropagation()}>
-                        <button type="button" onClick={() => router.push(`${base}/${l.id}#correo`)} className="h-7 rounded-md border border-slate-600 px-2 text-[11px] text-slate-200 hover:bg-slate-800">✉ Escribir</button>
-                        <button type="button" onClick={() => router.push(`${base}/${l.id}#contacto`)} className="h-7 rounded-md border border-slate-600 px-2 text-[11px] text-slate-200 hover:bg-slate-800">📞 Llamar</button>
+                        <button type="button" onClick={() => router.push(`${base}/${l.id}#correo`)} className="h-7 rounded-md border border-slate-600 px-2 text-[11px] text-slate-200 hover:bg-slate-800">Escribir</button>
+                        <button type="button" onClick={() => router.push(`${base}/${l.id}#contacto`)} className="h-7 rounded-md border border-slate-600 px-2 text-[11px] text-slate-200 hover:bg-slate-800">Llamar</button>
                         <select aria-label={`Mover a ${l.full_name}`} value={l.stage} onChange={(e) => request(l.id, e.target.value)} className="h-7 min-w-0 flex-1 rounded-md border border-slate-600 bg-slate-900 px-1 text-[11px] text-slate-200">
                           {STAGES.map((x) => <option key={x}>{x}</option>)}
                         </select>
                       </div>
                     </div>
                   ))}
+                  {(counts[s] ?? 0) > col.length && <a href={`${listHref}&stage=${encodeURIComponent(s)}`} className="block rounded-lg border border-slate-700 p-2 text-center text-xs text-emerald-300 hover:underline">Ver los {counts[s]}</a>}
                 </div>
               </div>
             );
