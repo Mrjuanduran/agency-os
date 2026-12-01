@@ -39,7 +39,7 @@ export async function sendLeadEmail(a: {
   const f = legalFooter(a.settings, a.token, a.language);
   const ctaText = a.cta ? `\n\n${a.cta.label}: ${a.cta.url}` : '';
   const ctaHtml = a.cta
-    ? `<p style="margin:24px 0"><a href="${esc(a.cta.url)}" style="display:inline-block;background:#059669;color:#ffffff;padding:14px 22px;border-radius:8px;text-decoration:none;font-weight:700">${esc(a.cta.label)}</a></p>`
+    ? `<p style="margin:24px 0"><a href="${esc(a.cta.url)}" style="display:inline-block;background:#C9A86A;color:#09090B;padding:14px 22px;text-decoration:none;font-weight:800;letter-spacing:.04em">${esc(a.cta.label)}</a></p>`
     : '';
   const text = a.body + ctaText + f.text; // lo que recibe el lead
   const fullText = forHistory(text);      // lo que se guarda en el CRM

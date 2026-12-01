@@ -5,7 +5,7 @@ export const STATUS_LABEL: Record<string, string> = {
   sent_to_fmo: 'Contracting enviado a FMO', appointment_active: 'Appointment activo',
 };
 export const STATUS_TONE: Record<string, string> = {
-  in_progress: 'bg-slate-500/20 text-slate-200', ready_for_review: 'bg-sky-500/15 text-sky-300',
+  in_progress: 'bg-slate-500/20 text-slate-200', ready_for_review: 'bg-accent/15 text-accent',
   sent_to_fmo: 'bg-amber-500/15 text-amber-300', appointment_active: 'bg-emerald-500/15 text-emerald-300',
 };
 

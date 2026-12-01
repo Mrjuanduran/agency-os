@@ -282,7 +282,7 @@ export async function runBriefing(s: any, force = false) {
   await saveBrief('ceo', null, draft.subject, draft.body, facts);
   if (s.ceo_email) {
     const url = `${appUrl()}/ceo`;
-    const r = await sendRaw({ to: s.ceo_email, subject: draft.subject, text: `${draft.body}\n\nAbrir Command Center: ${url}`, html: html(draft.body, { url, label: 'Abrir Command Center' }) });
+    const r = await sendRaw({ to: s.ceo_email, subject: draft.subject, text: `${draft.body}\n\nAbrir el resumen: ${url}`, html: html(draft.body, { url, label: 'Abrir el resumen' }) });
     res.ceo = r.ok;
   }
   for (const a of ag ?? []) { // briefing individual: solo los leads de cada agente (sin finanzas globales)

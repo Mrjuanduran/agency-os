@@ -2,16 +2,16 @@ export const STAGES = ['Nuevo', 'Calificado por IA', 'Cita Agendada', 'No Show',
 export type Stage = (typeof STAGES)[number];
 
 export const STAGE_DOT: Record<string, string> = {
-  'Nuevo': 'bg-slate-400', 'Calificado por IA': 'bg-sky-400', 'Cita Agendada': 'bg-violet-400',
-  'No Show': 'bg-red-400', 'Aplicación Enviada': 'bg-amber-400', 'Póliza Emitida': 'bg-emerald-400',
+  'Nuevo': 'bg-slate-500', 'Calificado por IA': 'bg-accent/50', 'Cita Agendada': 'bg-accent',
+  'No Show': 'bg-red-400', 'Aplicación Enviada': 'bg-slate-100', 'Póliza Emitida': 'bg-emerald-400',
 };
 export const STAGE_TEXT: Record<string, string> = {
-  'Nuevo': 'text-slate-300', 'Calificado por IA': 'text-sky-300', 'Cita Agendada': 'text-violet-300',
-  'No Show': 'text-red-300', 'Aplicación Enviada': 'text-amber-300', 'Póliza Emitida': 'text-emerald-300',
+  'Nuevo': 'text-slate-300', 'Calificado por IA': 'text-slate-200', 'Cita Agendada': 'text-accent',
+  'No Show': 'text-red-300', 'Aplicación Enviada': 'text-slate-100', 'Póliza Emitida': 'text-emerald-300',
 };
 export const TYPE_LABEL: Record<string, string> = { client: 'Cliente IUL / LB', recruitment: 'Reclutamiento' };
 export const SCORE_LABEL: Record<string, string> = { premium: 'Premium', standard: 'Estándar', basic: 'Básico' };
-export const SCORE_TONE: Record<string, string> = { premium: 'bg-amber-400/15 text-amber-300', standard: 'bg-sky-400/15 text-sky-300', basic: 'bg-slate-500/20 text-slate-300' };
+export const SCORE_TONE: Record<string, string> = { premium: 'bg-gold font-semibold text-ink', standard: 'bg-accent/15 text-accent', basic: 'bg-slate-500/20 text-slate-300' };
 
 // Columnas SIN datos de contacto: el correo, el teléfono y el token de baja nunca se leen con la sesión del usuario.
 export const PIPE_COLS = 'id,full_name,state,age,monthly_budget,lead_type,stage,assigned_agent_id,created_at,unsubscribed,qualification_data,annualized_premium,score,score_label,dup_of,assigned_at';
