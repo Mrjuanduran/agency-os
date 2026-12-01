@@ -22,7 +22,7 @@ export async function GET(req: Request) {
     const { data } = await admin.from('leads').select('id,full_name,lead_type,score,score_label,created_at').gt('created_at', since).order('created_at', { ascending: false }).limit(20);
     for (const l of data ?? []) items.push({
       id: `lead:${l.id}`, kind: 'lead', hot: l.score_label === 'premium', at: l.created_at, href: `/ceo/crm/${l.id}`,
-      title: l.score_label === 'premium' ? '⭐ Nuevo lead Premium' : 'Nuevo lead',
+      title: l.score_label === 'premium' ? 'Nuevo lead Premium' : 'Nuevo lead',
       body: `${l.full_name} · ${l.lead_type === 'client' ? 'cliente' : 'reclutamiento'}${l.score_label ? ` · ${SCORE_LABEL[l.score_label]} ${l.score}` : ''}`,
     });
   }
@@ -32,7 +32,7 @@ export async function GET(req: Request) {
       const { data } = await admin.from('leads').select('id,full_name,score,score_label,assigned_at').eq('assigned_agent_id', me.id).gt('assigned_at', since).order('assigned_at', { ascending: false }).limit(20);
       for (const l of data ?? []) items.push({
         id: `assigned:${l.id}:${l.assigned_at}`, kind: 'assigned', hot: l.score_label === 'premium', at: l.assigned_at, href: `/agent/leads/${l.id}`,
-        title: l.score_label === 'premium' ? '⭐ Nuevo lead Premium asignado' : 'Nuevo lead asignado',
+        title: l.score_label === 'premium' ? 'Nuevo lead Premium asignado' : 'Nuevo lead asignado',
         body: `${l.full_name}${l.score_label ? ` · ${SCORE_LABEL[l.score_label]} ${l.score}` : ''} · contáctalo cuanto antes`,
       });
     }
