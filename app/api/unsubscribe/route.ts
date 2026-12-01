@@ -10,8 +10,8 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const page = (title: string, msg: string, status: number, llc: string) =>
   new Response(
     `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title></head>
-<body style="margin:0;background:#06080c;color:#e6edf5;font-family:system-ui,sans-serif;display:flex;min-height:100vh;align-items:center;justify-content:center;padding:24px">
-<div style="max-width:420px;text-align:center"><h1 style="font-size:22px">${esc(title)}</h1><p style="color:#9aa8bb;line-height:1.6">${esc(msg)}</p><p style="font-size:12px;color:#6b7a90">${esc(llc)}</p></div></body></html>`,
+<body style="margin:0;background:#09090B;color:#F8F9FA;font-family:Inter,system-ui,sans-serif;display:flex;min-height:100vh;align-items:center;justify-content:center;padding:24px">
+<div style="max-width:420px;text-align:center;border-top:3px solid #C9A86A;background:#121216;padding:28px 24px"><p style="margin:0 0 20px;font-weight:900;font-style:italic;font-size:20px">DURAN <span style="color:#C9A86A">CAPITAL</span></p><h1 style="font-size:22px">${esc(title)}</h1><p style="color:#C5C7CD;line-height:1.6">${esc(msg)}</p><p style="font-size:12px;color:#9CA3AF">${esc(llc)}</p></div></body></html>`,
     { status, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' } },
   );
 
