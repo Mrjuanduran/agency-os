@@ -14,9 +14,9 @@ export default function NewLeadForm({ back, agents }: { back: string; agents?: {
   return (
     <div className="mx-auto max-w-2xl space-y-4">
       <Link href={back} className="text-sm text-slate-400 hover:text-slate-200">← Volver al pipeline</Link>
-      <h1 className="text-xl font-semibold">Nuevo lead</h1>
+      <h1 className="title">Nuevo lead</h1>
       {/* onReset: React 19 vacía el formulario tras la acción; se conserva lo escrito si hay un error */}
-      <form action={action} onReset={(e) => e.preventDefault()} className="space-y-4 rounded-xl border border-slate-800 bg-slate-900/60 p-4">
+      <form action={action} onReset={(e) => e.preventDefault()} className="space-y-4 rounded-xl border border-slate-800 bg-slate-900 p-4">
         <div className="grid gap-3 sm:grid-cols-2">
           <label className={label}>Nombre completo *<input name="full_name" required maxLength={120} className={field} /></label>
           <label className={label}>Correo *<input name="email" type="email" required maxLength={200} className={field} /></label>
@@ -32,12 +32,12 @@ export default function NewLeadForm({ back, agents }: { back: string; agents?: {
           {agents && <label className={`${label} sm:col-span-2`}>Agente<select name="agentId" className={field}><option value="">Reparto automático (solo clientes)</option>{agents.map((a) => <option key={a.id} value={a.id}>{a.label}</option>)}</select></label>}
         </div>
         <label className={label}>¿De dónde salió y cómo autorizó que lo contactes? *<input name="origin" required maxLength={200} placeholder="Ej. Referido de Ana; me pidió por WhatsApp que le escriba" className={field} /></label>
-        <label className={check}><input type="checkbox" name="email_consent" className="mt-0.5 h-5 w-5 accent-emerald-500" />Autorizó recibir correos</label>
-        <label className={check}><input type="checkbox" name="phone_consent" className="mt-0.5 h-5 w-5 accent-emerald-500" />Autorizó llamadas o Zoom</label>
-        <label className={check}><input type="checkbox" name="auto_follow" className="mt-0.5 h-5 w-5 accent-emerald-500" />Enviarle los seguimientos automáticos (requiere autorización de correos)</label>
+        <label className={check}><input type="checkbox" name="email_consent" className="mt-0.5 h-5 w-5 accent-gold" />Autorizó recibir correos</label>
+        <label className={check}><input type="checkbox" name="phone_consent" className="mt-0.5 h-5 w-5 accent-gold" />Autorizó llamadas o Zoom</label>
+        <label className={check}><input type="checkbox" name="auto_follow" className="mt-0.5 h-5 w-5 accent-gold" />Enviarle los seguimientos automáticos (requiere autorización de correos)</label>
         <label className={label}>Nota<textarea name="note" rows={3} maxLength={800} className="mt-1.5 w-full rounded-lg border border-slate-700 bg-slate-900 p-3 text-sm text-slate-100" /></label>
         {state?.error && <p role="alert" className="rounded-lg border border-red-900 bg-red-950 p-3 text-sm text-red-300">{state.error} {state.dupHref && <Link href={state.dupHref} className="underline">Abrirlo</Link>}</p>}
-        <SubmitButton className="h-11 w-full rounded-lg bg-emerald-600 px-5 text-sm font-semibold text-white hover:bg-emerald-700">Guardar lead</SubmitButton>
+        <SubmitButton className="btn-gold h-11 w-full px-5">Guardar lead</SubmitButton>
       </form>
     </div>
   );

@@ -1,4 +1,6 @@
 import { cookies } from 'next/headers';
+import Link from 'next/link';
+import Brand from './Brand';
 import { signOut } from '@/app/login/actions';
 import NavLinks from './NavLinks';
 import NotifyCenter from './NotifyCenter';
@@ -7,13 +9,14 @@ import type { Role } from '@/lib/auth';
 import { supabaseAdmin } from '@/lib/supabase/admin';
 import { etMidnightIso, etToday } from '@/lib/kpi';
 
-const LABEL: Record<Role, string> = { ceo: 'CEO', agent: 'Agente', onboarding_specialist: 'Onboarding Specialist', candidate: 'Candidato' };
+const LABEL: Record<Role, string> = { ceo: 'CEO', agent: 'Agente', onboarding_specialist: 'Contratación', candidate: 'Candidato' };
 const NAV: Record<Role, [string, string][]> = {
-  ceo: [['/ceo', 'Command Center'], ['/ceo/crm', 'CRM & Pipeline'], ['/ceo/tasks', 'Tareas'], ['/ceo/round-robin', 'Round-Robin'], ['/ceo/onboarding', 'Onboarding'], ['/ceo/ai', 'Motor IA'], ['/ceo/settings', 'Configuración'], ['/ceo/users', 'Equipo y accesos']],
-  agent: [['/agent', 'Mi pipeline'], ['/agent/tasks', 'Tareas']],
-  onboarding_specialist: [['/onboarding', 'Cola de candidatos']],
-  candidate: [['/candidate', 'Mi onboarding']],
+  ceo: [['/ceo', 'Resumen'], ['/ceo/crm', 'Pipeline'], ['/ceo/tasks', 'Tareas'], ['/ceo/round-robin', 'Reparto'], ['/ceo/onboarding', 'Candidatos'], ['/ceo/ai', 'Asistente IA'], ['/ceo/settings', 'Configuración'], ['/ceo/users', 'Equipo']],
+  agent: [['/agent', 'Pipeline'], ['/agent/tasks', 'Tareas']],
+  onboarding_specialist: [['/onboarding', 'Candidatos']],
+  candidate: [['/candidate', 'Mi contratación']],
 };
+const HOME: Record<Role, string> = { ceo: '/ceo', agent: '/agent', onboarding_specialist: '/onboarding', candidate: '/candidate' };
 
 export default async function PortalShell({ profile, children }: {
   profile: { id: string; role: Role; full_name: string; email: string }; children: React.ReactNode;
@@ -30,15 +33,14 @@ export default async function PortalShell({ profile, children }: {
   return (
     <div id="portal-root" data-theme={theme} className="portal min-h-screen">
       <header className="sticky top-0 z-30 border-b border-slate-800 bg-slate-950/90 backdrop-blur">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-2 px-4 py-3 sm:px-6 lg:px-8">
-          <div className="mr-auto">
-            <div className="font-mono text-[10px] tracking-widest text-slate-500">AGENCY OS</div>
-            <div className="text-sm font-semibold">{profile.full_name}</div>
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-2 px-4 pb-1 pt-3 sm:px-6 lg:px-8">
+          <div className="mr-auto min-w-0">
+            <Link href={HOME[profile.role]}><Brand className="text-lg sm:text-xl" /></Link>
+            <div className="mt-1 truncate text-xs text-slate-400">{profile.full_name}, {LABEL[profile.role]}</div>
           </div>
           {alerts && <NotifyCenter />}
           <ThemeToggle initial={theme} />
-          <span className="rounded-full bg-emerald-400/10 px-3 py-1 font-mono text-[11px] text-emerald-300">{LABEL[profile.role]}</span>
-          <form action={signOut}><button className="h-9 rounded-lg border border-slate-700 px-3 text-xs text-slate-300 hover:bg-slate-800">Salir</button></form>
+          <form action={signOut}><button className="h-9 border border-slate-700 px-3 text-xs text-slate-300 hover:bg-slate-800">Salir</button></form>
         </div>
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8"><NavLinks items={NAV[profile.role]} badges={pending ? { [`/${profile.role}/tasks`]: pending } : {}} /></div>
       </header>

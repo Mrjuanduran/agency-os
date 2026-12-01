@@ -87,14 +87,14 @@ export default function NotifyCenter() {
       <div className="relative">
         <button type="button" aria-label={`Notificaciones: ${unread} sin leer`} onClick={() => { setOpen((o) => !o); setItems((p) => p.map((x) => ({ ...x, read: true }))); }}
           className="relative h-9 rounded-lg border border-slate-700 px-3 text-sm text-slate-200 hover:bg-slate-800">
-          🔔{unread > 0 && <span className="absolute -right-1.5 -top-1.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-emerald-500 px-1 font-mono text-[10px] font-bold text-black">{unread}</span>}
+          <svg aria-hidden="true" viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2"><path d="M18 9a6 6 0 0 0-12 0c0 7-2 8-2 8h16s-2-1-2-8M10 21h4" /></svg>{unread > 0 && <span className="absolute -right-1.5 -top-1.5 flex h-5 min-w-5 items-center justify-center bg-gold px-1 font-mono text-[11px] font-bold text-ink">{unread}</span>}
         </button>
         {open && (
           <div className="absolute right-0 top-11 z-50 w-[min(92vw,22rem)] rounded-xl border border-slate-700 bg-slate-900 p-3 shadow-xl">
             <div className="mb-2 flex items-center justify-between gap-2 text-xs">
               <b className="text-slate-100">Notificaciones</b>
               <div className="flex gap-2">
-                <button type="button" onClick={toggleSound} className="rounded-md border border-slate-600 px-2 py-1 text-slate-200">{sound ? '🔊 Sonido' : '🔇 Silencio'}</button>
+                <button type="button" onClick={toggleSound} className="rounded-md border border-slate-600 px-2 py-1 text-slate-200">{sound ? 'Sonido activado' : 'Sonido apagado'}</button>
                 {perm === 'default' && <button type="button" onClick={async () => setPerm(await Notification.requestPermission())} className="rounded-md border border-slate-600 px-2 py-1 text-slate-200">Avisos del navegador</button>}
               </div>
             </div>
@@ -111,11 +111,11 @@ export default function NotifyCenter() {
       </div>
       <div className="pointer-events-none fixed right-3 top-16 z-50 w-[min(92vw,22rem)] space-y-2" aria-live="polite">
         {toasts.map((n) => (
-          <div key={n.id} role="status" className={`toast pointer-events-auto rounded-xl border p-3 shadow-xl ${n.hot ? 'border-amber-400 bg-amber-950' : 'border-emerald-500 bg-slate-900'}`}>
+          <div key={n.id} role="status" className={`toast pointer-events-auto rounded-xl border p-3 shadow-xl ${n.hot ? 'border-amber-400 bg-amber-950' : 'border-gold bg-slate-900'}`}>
             <button type="button" onClick={() => go(n)} className="block w-full text-left">
-              <div className="text-sm font-bold text-white">{n.title}</div><div className="mt-0.5 text-xs text-slate-200">{n.body}</div>
+              <div className="text-sm font-bold text-slate-100">{n.title}</div><div className="mt-0.5 text-xs text-slate-200">{n.body}</div>
             </button>
-            <button type="button" onClick={() => setToasts((p) => p.filter((x) => x.id !== n.id))} className="mt-2 text-[11px] text-slate-300 underline">Cerrar</button>
+            <button type="button" onClick={() => setToasts((p) => p.filter((x) => x.id !== n.id))} className="mt-2 text-xs text-slate-300 underline">Cerrar</button>
           </div>
         ))}
       </div>

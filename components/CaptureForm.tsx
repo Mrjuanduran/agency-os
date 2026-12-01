@@ -4,9 +4,9 @@ import { CONSENT_VERSION, EMAIL_CONSENT_TEXT, PHONE_CONSENT_TEXT } from '@/lib/c
 import { BUDGETS, PRIORITIES } from '@/lib/funnel';
 
 const control =
-  'h-12 w-full rounded-lg border border-[#475569] bg-[#0f172a] px-3 text-base text-[#f8fafc] placeholder:text-[#94a3b8] outline-none focus:border-[#34d399] focus:ring-2 focus:ring-[#34d399]/30';
-const label = 'mb-1.5 block text-sm font-medium text-[#cbd5e1]';
-const hint = 'mt-1.5 text-xs leading-snug text-[#94a3b8]';
+  'h-12 w-full border border-slate-600 bg-slate-950 px-3 text-base text-slate-100 placeholder:text-slate-500 outline-none focus:border-accent focus:ring-2 focus:ring-accent/30';
+const label = 'mb-1.5 block text-sm font-medium text-slate-300';
+const hint = 'mt-1.5 text-xs leading-snug text-slate-400';
 
 type Done = {
   name: string; email: string; priorityLabel: string; phoneConsent: boolean;
@@ -55,27 +55,27 @@ export default function CaptureForm({ funnelSlug, cta }: { funnelSlug: string; c
     const first = done.name.split(' ')[0];
     const when = new Date(done.consentedAt).toLocaleString('es-US', { dateStyle: 'medium', timeStyle: 'short' });
     return (
-      <div className="rounded-2xl border border-[#475569] bg-[#0f172a] p-5" role="status">
-        <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-full bg-[#059669] text-xl text-white" aria-hidden>✓</div>
-        <h2 className="text-xl font-bold text-[#f8fafc]">¡Listo, {first}! Recibimos tu solicitud</h2>
-        <p className="mt-1 text-sm text-[#cbd5e1]">Siguiente paso: elige el momento que mejor te quede para tu llamada o Zoom.</p>
+      <div className="rounded-2xl border border-slate-600 bg-slate-900 p-5" role="status">
+        <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-full bg-emerald-500 text-xl text-ink" aria-hidden>✓</div>
+        <h2 className="text-xl font-bold text-slate-100">¡Listo, {first}! Recibimos tu solicitud</h2>
+        <p className="mt-1 text-sm text-slate-300">Siguiente paso: elige el momento que mejor te quede para tu llamada o Zoom.</p>
 
         {done.bookingUrl ? (
           <a href={done.bookingUrl} target="_blank" rel="noopener noreferrer"
-            className="mt-4 flex h-14 w-full items-center justify-center rounded-xl border border-emerald-500 bg-[#059669] px-4 text-center text-[17px] font-bold text-white hover:bg-[#047857] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#6ee7b7]">
+            className="btn-gold mt-4 flex min-h-[56px] w-full px-4">
             Agendar mi llamada o Zoom ahora
           </a>
         ) : (
-          <p className="mt-4 rounded-lg border border-[#475569] p-3 text-sm text-[#cbd5e1]">Te escribiremos al correo que indicaste para coordinar la llamada o Zoom.</p>
+          <p className="mt-4 rounded-lg border border-slate-600 p-3 text-sm text-slate-300">Te escribiremos al correo que indicaste para coordinar la llamada o Zoom.</p>
         )}
 
-        <dl className="mt-5 space-y-2 border-t border-[#334155] pt-4 text-sm">
-          <div className="flex justify-between gap-4"><dt className="text-[#94a3b8]">Tu interés</dt><dd className="text-right text-[#f8fafc]">{done.priorityLabel || '—'}</dd></div>
-          <div className="flex justify-between gap-4"><dt className="text-[#94a3b8]">Correo</dt><dd className="text-right text-[#f8fafc]">{done.email} · autorizado ✓</dd></div>
-          <div className="flex justify-between gap-4"><dt className="text-[#94a3b8]">Llamada o Zoom</dt><dd className="text-right text-[#f8fafc]">{done.phoneConsent ? 'autorizado ✓' : 'no autorizado (solo por correo)'}</dd></div>
-          <div className="flex justify-between gap-4"><dt className="text-[#94a3b8]">Consentimiento registrado</dt><dd className="text-right text-[#f8fafc]">{when}</dd></div>
+        <dl className="mt-5 space-y-2 border-t border-slate-700 pt-4 text-sm">
+          <div className="flex justify-between gap-4"><dt className="text-slate-400">Tu interés</dt><dd className="text-right text-slate-100">{done.priorityLabel || '—'}</dd></div>
+          <div className="flex justify-between gap-4"><dt className="text-slate-400">Correo</dt><dd className="text-right text-slate-100">{done.email} · autorizado ✓</dd></div>
+          <div className="flex justify-between gap-4"><dt className="text-slate-400">Llamada o Zoom</dt><dd className="text-right text-slate-100">{done.phoneConsent ? 'autorizado ✓' : 'no autorizado (solo por correo)'}</dd></div>
+          <div className="flex justify-between gap-4"><dt className="text-slate-400">Consentimiento registrado</dt><dd className="text-right text-slate-100">{when}</dd></div>
         </dl>
-        <p className="mt-3 text-xs leading-relaxed text-[#94a3b8]">
+        <p className="mt-3 text-xs leading-relaxed text-slate-400">
           Te enviamos un correo de bienvenida; si no lo ves, revisa spam. Puedes darte de baja en cualquier momento con el enlace Unsubscribe de cada mensaje. Versión del texto aceptado: {done.version}.
         </p>
       </div>
@@ -92,7 +92,7 @@ export default function CaptureForm({ funnelSlug, cta }: { funnelSlug: string; c
       <div><label htmlFor="email" className={label}>Correo electrónico</label>
         <input id="email" name="email" type="email" required autoComplete="email" placeholder="tucorreo@ejemplo.com" className={control} /></div>
 
-      <div><label htmlFor="phone" className={label}>Teléfono <span className="font-normal text-[#94a3b8]">(opcional, para tu llamada)</span></label>
+      <div><label htmlFor="phone" className={label}>Teléfono <span className="font-normal text-slate-400">(opcional, para tu llamada)</span></label>
         <input id="phone" name="phone" type="tel" inputMode="tel" autoComplete="tel" placeholder="(305) 555-0142" className={control} /></div>
 
       <div className="grid grid-cols-2 gap-3">
@@ -119,25 +119,25 @@ export default function CaptureForm({ funnelSlug, cta }: { funnelSlug: string; c
         </select>
       </div>
 
-      <fieldset className="space-y-3 rounded-xl border border-[#334155] p-3.5">
-        <legend className="px-1 text-xs font-semibold uppercase tracking-wider text-[#cbd5e1]">Tu autorización</legend>
-        <label className="flex cursor-pointer items-start gap-3 text-sm leading-snug text-[#cbd5e1]">
+      <fieldset className="space-y-3 rounded-xl border border-slate-700 p-3.5">
+        <legend className="px-1 text-xs font-semibold uppercase tracking-wider text-slate-300">Tu autorización</legend>
+        <label className="flex cursor-pointer items-start gap-3 text-sm leading-snug text-slate-300">
           <input type="checkbox" name="email_consent" required className="cb" />
-          <span><b className="text-[#f8fafc]">Correo (obligatorio).</b> {EMAIL_CONSENT_TEXT}</span>
+          <span><b className="text-slate-100">Correo (obligatorio).</b> {EMAIL_CONSENT_TEXT}</span>
         </label>
-        <label className="flex cursor-pointer items-start gap-3 text-sm leading-snug text-[#cbd5e1]">
+        <label className="flex cursor-pointer items-start gap-3 text-sm leading-snug text-slate-300">
           <input type="checkbox" name="phone_consent" className="cb" />
-          <span><b className="text-[#f8fafc]">Llamada o Zoom (opcional).</b> {PHONE_CONSENT_TEXT}</span>
+          <span><b className="text-slate-100">Llamada o Zoom (opcional).</b> {PHONE_CONSENT_TEXT}</span>
         </label>
       </fieldset>
 
       {status === 'err' && <p role="alert" className="rounded-lg border border-red-800 bg-red-950 p-3 text-sm text-red-200">{msg}</p>}
 
       <button disabled={status === 'sending'}
-        className="h-14 w-full rounded-xl border border-emerald-500 bg-[#059669] px-4 text-[19px] font-bold text-white hover:bg-[#047857] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#6ee7b7] disabled:opacity-60">
+        className="btn-gold min-h-[60px] w-full px-4 !text-sm">
         {status === 'sending' ? 'Enviando…' : cta}
       </button>
-      <p className="text-center text-sm text-[#cbd5e1]">Sin compromiso · Revisión clara de tus opciones</p>
+      <p className="text-center text-sm text-slate-300">Sin compromiso · Revisión clara de tus opciones</p>
     </form>
   );
 }

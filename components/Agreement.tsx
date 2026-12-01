@@ -9,8 +9,8 @@ export default function Agreement({ s }: { s: any }) {
       <p><b className="text-slate-100">2. Comisiones y ascensos.</b> Se pagan según la tabla siguiente, sobre la prima efectivamente cobrada por la aseguradora, y están sujetas a chargebacks por lapso o cancelación. Nivel inicial: {initial}%.</p>
       <table className="w-full text-xs">
         <tbody>
-          <tr className="border-t border-slate-700"><td className="py-1.5">Inicio</td><td className="font-mono text-emerald-300">{initial}%</td></tr>
-          {tiers.map((t, i) => <tr key={i} className="border-t border-slate-700"><td className="py-1.5 pr-3">{t.requirement}</td><td className="font-mono text-emerald-300">{t.level}%</td></tr>)}
+          <tr className="border-t border-slate-700"><td className="py-1.5">Inicio</td><td className="font-mono text-accent">{initial}%</td></tr>
+          {tiers.map((t, i) => <tr key={i} className="border-t border-slate-700"><td className="py-1.5 pr-3">{t.requirement}</td><td className="font-mono text-accent">{t.level}%</td></tr>)}
         </tbody>
       </table>
       <p><b className="text-slate-100">3. Confidencialidad.</b> Los leads, los datos de clientes, los guiones y la tecnología de la Agencia son confidenciales y solo se usan para el negocio de la Agencia, conforme a la ley. No se capturan SSN, tarjetas ni datos médicos fuera de la e-App oficial de la aseguradora.</p>

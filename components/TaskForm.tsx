@@ -32,7 +32,7 @@ export default function TaskForm({ returnTo, leadId, assignees }: { returnTo: st
           </select>
         )}
       </div>
-      <SubmitButton className="h-10 rounded-lg bg-emerald-600 px-4 text-sm font-semibold text-white hover:bg-emerald-700">Crear tarea</SubmitButton>
+      <SubmitButton className="btn-gold h-10 px-4">Crear tarea</SubmitButton>
     </form>
   );
 }

@@ -22,10 +22,10 @@ export default async function OnboardingQueue({ sb, base, sp }: { sb: any; base:
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-3">
-        <h1 className="mr-auto text-xl font-semibold">Cola de candidatos</h1>
+        <h1 className="mr-auto title">Cola de candidatos</h1>
         <div className="flex rounded-lg border border-slate-700 p-0.5 text-sm">
           {([['lic', `Con licencia · ${nLic}`], ['unlic', `Sin licencia · ${all.length - nLic}`]] as const).map(([k, l]) => (
-            <Link key={k} href={`${base}?t=${k}`} className={`flex h-9 items-center rounded-md px-3 ${tab === k ? 'bg-slate-700 text-white' : 'text-slate-300'}`}>{l}</Link>
+            <Link key={k} href={`${base}?t=${k}`} className={`flex h-9 items-center rounded-md px-3 ${tab === k ? 'bg-gold font-semibold text-ink' : 'text-slate-300'}`}>{l}</Link>
           ))}
         </div>
       </div>
@@ -43,11 +43,11 @@ export default async function OnboardingQueue({ sb, base, sp }: { sb: any; base:
         const w9 = docs.find((x: any) => x.doc_type === 'w9');
         const steps = [c.step_progress?.course_started, u2(c.step_progress), c.step_progress?.license_uploaded].filter(Boolean).length;
         return (
-          <section key={c.id} className="rounded-xl border border-slate-800 bg-slate-900/60 p-4">
+          <section key={c.id} className="rounded-xl border border-slate-800 bg-slate-900 p-4">
             <div className="mb-3 flex flex-wrap items-center gap-2">
               <div className="mr-auto min-w-0"><div className="truncate font-semibold">{c.profiles?.full_name ?? '—'}</div><div className="truncate text-xs text-slate-400">{c.profiles?.email}</div></div>
-              {c.license_expiration && <span className={`rounded-full px-2.5 py-1 text-[11px] ${lt}`}>{lc}</span>}
-              <span className={`rounded-full px-2.5 py-1 text-[11px] ${STATUS_TONE[c.status]}`}>{STATUS_LABEL[c.status]}</span>
+              {c.license_expiration && <span className={`px-2.5 py-1 text-xs ${lt}`}>{lc}</span>}
+              <span className={`px-2.5 py-1 text-xs ${STATUS_TONE[c.status]}`}>{STATUS_LABEL[c.status]}</span>
             </div>
 
             {hasLicense(c) ? (
@@ -59,10 +59,10 @@ export default async function OnboardingQueue({ sb, base, sp }: { sb: any; base:
                     const purged = t === 'w9' && w9?.purged_at;
                     return (
                       <div key={t} className="rounded-lg border border-slate-800 bg-slate-950/60 p-3">
-                        <div className="text-[11px] font-medium text-slate-300">{DOC_LABEL[t]}{t === 'license' && c.npn ? ` · NPN ${c.npn}` : ''}</div>
-                        {doc ? <a href={`/api/onboarding/doc?id=${doc.id}`} target="_blank" rel="noopener noreferrer" className="mt-1 block truncate text-xs text-emerald-300 hover:underline">{doc.file_name}</a>
+                        <div className="text-xs font-medium text-slate-300">{DOC_LABEL[t]}{t === 'license' && c.npn ? ` · NPN ${c.npn}` : ''}</div>
+                        {doc ? <a href={`/api/onboarding/doc?id=${doc.id}`} target="_blank" rel="noopener noreferrer" className="mt-1 block truncate text-xs text-accent hover:underline">{doc.file_name}</a>
                           : <div className="mt-1 text-xs text-slate-400">{purged ? 'Eliminado tras el envío a la FMO' : 'Sin cargar'}</div>}
-                        <div className="mt-2 text-[11px]">{v[t] ? <span className="text-emerald-300">✓ Verificado</span> : <span className="text-slate-400">Sin verificar</span>}</div>
+                        <div className="mt-2 text-xs">{v[t] ? <span className="text-emerald-300">✓ Verificado</span> : <span className="text-slate-400">Sin verificar</span>}</div>
                         {doc && ['in_progress', 'ready_for_review'].includes(c.status) && (
                           <form action={setDocVerified} className="mt-2">
                             <input type="hidden" name="candidateId" value={c.id} /><input type="hidden" name="docType" value={t} /><input type="hidden" name="returnTo" value={ret} />
@@ -80,13 +80,13 @@ export default async function OnboardingQueue({ sb, base, sp }: { sb: any; base:
                   {(c.status === 'in_progress' || c.status === 'ready_for_review') && (
                     <form action={dispatchToFmo}>
                       <input type="hidden" name="candidateId" value={c.id} /><input type="hidden" name="returnTo" value={ret} />
-                      <button disabled={!ready} className="h-11 rounded-lg border border-emerald-500 bg-emerald-600 px-5 text-sm font-bold text-white hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-40">Aprobar y despachar paquete a FMO</button>
+                      <button disabled={!ready} className="btn-gold h-11 px-5">Aprobar y despachar paquete a FMO</button>
                     </form>
                   )}
                   {c.status === 'sent_to_fmo' && (
                     <form action={markActive}>
                       <input type="hidden" name="candidateId" value={c.id} /><input type="hidden" name="returnTo" value={ret} />
-                      <button className="h-11 rounded-lg border border-emerald-500 bg-emerald-600 px-5 text-sm font-bold text-white hover:bg-emerald-700">Marcar appointment activo</button>
+                      <button className="btn-gold h-11 px-5">Marcar appointment activo</button>
                     </form>
                   )}
                   {w9 && !w9.purged_at && c.status !== 'in_progress' && c.status !== 'ready_for_review' && (
@@ -94,7 +94,7 @@ export default async function OnboardingQueue({ sb, base, sp }: { sb: any; base:
                   )}
                 </div>
                 {(c.status === 'in_progress' || c.status === 'ready_for_review') && (
-                  <p className="mt-2 text-[11px] text-slate-400">
+                  <p className="mt-2 text-xs text-slate-400">
                     {c.status === 'in_progress' ? 'El candidato aún no completa licencia, E&O, W-9 y acuerdo.' : ready ? `Se enviará a ${st?.fmo_contracting_email ?? 'la FMO (configura su correo en Configuración)'} y el W-9 se eliminará del almacenamiento.` : 'Verifica los tres documentos para habilitar el despacho.'}
                   </p>
                 )}
@@ -102,12 +102,12 @@ export default async function OnboardingQueue({ sb, base, sp }: { sb: any; base:
             ) : (
               <div>
                 <p className="mb-2 text-sm text-slate-300">Incubadora: {steps}/3 pasos completados (curso → examen y huellas → licencia). Simulador: {c.step_progress?.simulator_score ?? 0}%.</p>
-                <div className="h-2 rounded-full bg-slate-800"><div className="h-2 rounded-full bg-violet-500" style={{ width: `${(steps / 3) * 100}%` }} /></div>
+                <div className="h-2 rounded-full bg-slate-800"><div className="h-2 rounded-full bg-gold" style={{ width: `${(steps / 3) * 100}%` }} /></div>
               </div>
             )}
 
             <details className="mt-3">
-              <summary className="cursor-pointer text-xs text-emerald-300">Historial de automatización ({evt.length})</summary>
+              <summary className="cursor-pointer text-xs text-accent">Historial de automatización ({evt.length})</summary>
               <ul className="mt-2 space-y-1.5 text-xs">
                 {evt.map((e: any, i: number) => <li key={i} className="flex gap-3 border-t border-slate-800 pt-1.5"><span className="shrink-0 font-mono text-slate-400">{fmtDate(e.created_at)}</span><span className="text-slate-200">{e.detail ?? e.event}</span></li>)}
                 {!evt.length && <li className="text-slate-400">Sin actividad todavía.</li>}
@@ -116,7 +116,7 @@ export default async function OnboardingQueue({ sb, base, sp }: { sb: any; base:
           </section>
         );
       })}
-      {!list.length && <p className="rounded-xl border border-slate-800 p-6 text-center text-sm text-slate-300">No hay candidatos en esta lista. Crea candidatos en “Equipo y accesos” (solo el CEO).</p>}
+      {!list.length && <p className="rounded-xl border border-slate-800 p-6 text-center text-sm text-slate-300">No hay candidatos en esta lista. Crea candidatos en “Equipo” (solo el CEO).</p>}
     </div>
   );
 }

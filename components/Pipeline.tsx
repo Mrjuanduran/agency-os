@@ -20,9 +20,9 @@ export default function Pipeline({ leads, total, counts, home, base, newHref, vi
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-2">
-        <h1 className="mr-auto text-lg font-semibold">Pipeline <span className="font-mono text-sm text-slate-400">{total}</span></h1>
+        <h1 className="title mr-auto">Pipeline <span className="font-mono text-base text-slate-400">{total}</span></h1>
         {agents && <a href={`/api/export/leads?${filterQuery(f)}`} className={ghost}>Exportar CSV</a>}
-        <Link href={newHref} className="inline-flex h-10 items-center rounded-lg bg-emerald-600 px-4 text-sm font-semibold text-white hover:bg-emerald-700">+ Nuevo lead</Link>
+        <Link href={newHref} className="btn-gold inline-flex h-10 items-center px-4">Nuevo lead</Link>
       </div>
       {/* key: al cambiar los filtros desde un enlace, los campos muestran el valor nuevo */}
       <form method="get" action={home} key={filterQuery(f)} className="flex flex-wrap items-center gap-2">
@@ -34,27 +34,27 @@ export default function Pipeline({ leads, total, counts, home, base, newHref, vi
         {agents && (
           <select name="agent" defaultValue={f.agent} className={sel} aria-label="Agente"><option value="">Todos los agentes</option><option value="none">Sin asignar</option>{agents.map((a) => <option key={a.id} value={a.id}>{a.label}</option>)}</select>
         )}
-        <button className="h-10 rounded-lg bg-emerald-600 px-4 text-sm font-semibold text-white hover:bg-emerald-700">Buscar</button>
+        <button className="btn-gold h-10 px-4">Buscar</button>
         {filtered && <Link href={`${home}?v=${view}`} className="text-sm text-slate-400 underline">Limpiar</Link>}
         <div className="ml-auto flex rounded-lg border border-slate-700 p-0.5 text-sm">
           {([['k', 'Kanban'], ['l', 'Lista']] as const).map(([v, t]) => (
-            <Link key={v} href={`${home}?${filterQuery(f, { v })}`} className={`flex h-9 items-center rounded-md px-3 ${view === v ? 'bg-slate-700 font-semibold text-slate-100' : 'text-slate-300'}`}>{t}</Link>
+            <Link key={v} href={`${home}?${filterQuery(f, { v })}`} className={`flex h-9 items-center rounded-md px-3 ${view === v ? 'bg-gold font-semibold text-ink' : 'text-slate-300'}`}>{t}</Link>
           ))}
         </div>
       </form>
 
       {view === 'k' ? <KanbanBoard leads={leads} counts={counts} listHref={`${home}?${filterQuery({ ...f, stage: '' }, { v: 'l' })}`} base={base} names={names} /> : (
         <>
-          <div className="overflow-x-auto rounded-xl border border-slate-800 bg-slate-900/60 p-3">
+          <div className="overflow-x-auto rounded-xl border border-slate-800 bg-slate-900 p-3">
             <table className="w-full min-w-[960px] table-fixed text-sm">
               <colgroup>{[230, 120, 130, 170, 190, 190, 90].map((w, i) => <col key={i} style={{ width: w }} />)}</colgroup>
-              <thead><tr className="text-left text-[11px] uppercase tracking-wider text-slate-400">
+              <thead><tr className="text-left text-xs uppercase tracking-wider text-slate-400">
                 {['Lead', 'Tipo', 'Calificación', 'Etapa', 'Agente', 'Datos', 'Creado'].map((h) => <th key={h} className="py-2 pr-3 font-medium">{h}</th>)}
               </tr></thead>
               <tbody>
                 {leads.map((l) => (
                   <tr key={l.id} className="border-t border-slate-800">
-                    <td className="truncate py-3 pr-3"><Link href={`${base}/${l.id}`} className="block truncate font-medium text-emerald-300 hover:underline">{l.full_name}</Link>{l.dup_of && <div className="text-[10px] text-red-300">Posible duplicado</div>}</td>
+                    <td className="truncate py-3 pr-3"><Link href={`${base}/${l.id}`} className="block truncate font-medium text-accent hover:underline">{l.full_name}</Link>{l.dup_of && <div className="text-[11px] text-red-300">Posible duplicado</div>}</td>
                     <td className="py-3 pr-3 text-xs">{TYPE_LABEL[l.lead_type]}</td>
                     <td className="py-3 pr-3"><ScoreBadge label={l.score_label} score={l.score} /></td>
                     <td className={`py-3 pr-3 text-xs ${STAGE_TEXT[l.stage]}`}>{l.stage}</td>

@@ -32,7 +32,7 @@ export default function TaskList({ tasks, returnTo, base, me, isCeo, showLead = 
                   <div className={`break-words text-sm ${t.done_at ? 'text-slate-400 line-through' : 'text-slate-100'}`}>{t.title}</div>
                   <div className="mt-0.5 text-xs text-slate-400">
                     {fmtDate(t.due_at)} ET · {t.assigned_to === me ? 'Tú' : t.assignee}
-                    {showLead && t.lead_id && t.lead_name && <> · <Link href={`${base}/${t.lead_id}`} className="text-emerald-300 hover:underline">{t.lead_name}</Link></>}
+                    {showLead && t.lead_id && t.lead_name && <> · <Link href={`${base}/${t.lead_id}`} className="text-accent hover:underline">{t.lead_name}</Link></>}
                   </div>
                 </div>
                 <form action={updateTask} className="flex gap-1.5">

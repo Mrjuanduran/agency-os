@@ -11,6 +11,6 @@ export default function ThemeToggle({ initial }: { initial: 'dark' | 'light' }) 
   }
   return (
     <button type="button" onClick={flip} aria-label={t === 'dark' ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}
-      className="h-9 rounded-lg border border-slate-700 px-3 text-xs text-slate-300 hover:bg-slate-800">{t === 'dark' ? '☀️ Claro' : '🌙 Oscuro'}</button>
+      className="h-9 rounded-lg border border-slate-700 px-3 text-xs text-slate-300 hover:bg-slate-800">{t === 'dark' ? 'Claro' : 'Oscuro'}</button>
   );
 }
